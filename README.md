@@ -34,13 +34,10 @@ docker compose up -d --build
 ### 飞牛 fnOS fpk（推荐：应用中心一键安装）
 
 镜像已发布到阿里云公开仓库 `registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav`，
-fpk 安装时会自动拉取，不需要在现场构建，也不需要提前准备镜像。
+fpk 安装时会自动拉取，不需要在现场构建。
 
 安装包在[发行版](https://gitee.com/murong-junkun/flycow-navigation-hub/releases)里，下载最新的 `导航页-x.y.z.fpk`，
 再走 应用中心 -> 手动安装 -> 从电脑上传。
-
-实测：镜像已在本机时安装约 **1.5 分钟**；首次需要拉镜像时约 **3-4 分钟**（695 MB，国内直连）。
-作为对比，现场构建的旧方式要 6-8 分钟，且每次都会重跑 apt、`npm ci` 和前后端编译。
 
 fpk 里的 compose 只引用镜像、不写 `build`；`pull_policy` 用默认行为（本地有就用、没有才拉）。
 数据保存在 Docker 命名卷 `compass-nav-data`，卸载不会删除。
