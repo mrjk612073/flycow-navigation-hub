@@ -49,7 +49,7 @@ fpk 里的 compose 只引用镜像、不写 `build`；`pull_policy` 用默认行
 ```bash
 docker run -d --name compass-nav -p 3002:3002 \
   -e TZ=Asia/Shanghai \
-  -e JWT_SECRET=换成一串长随机字符 \
+  -e JWT_SECRET=<用 openssl rand -base64 32 生成，见下方说明> \
   -v compass-nav-data:/app/data \
   --restart unless-stopped \
   registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.12
@@ -66,7 +66,7 @@ services:
       - "3002:3002"
     environment:
       TZ: "Asia/Shanghai"
-      JWT_SECRET: "换成一串长随机字符"
+      JWT_SECRET: "<用 openssl rand -base64 32 生成，见下方说明>"
     volumes:
       - compass-nav-data:/app/data
     restart: unless-stopped
@@ -75,6 +75,21 @@ volumes:
   compass-nav-data:
     name: compass-nav-data
 ```
+
+### 关于 `JWT_SECRET`
+
+`JWT_SECRET` 是服务端给登录凭证签名用的密钥，**不是**你登录导航页的密码——登录密码在应用首次打开时由自己设置。
+它要一串随机字符，生成方法：
+
+```bash
+openssl rand -base64 32     # 输出类似 7pv8WshY5heC4AatJco3+ujALfgmm5z4A8AK4MU8E1w=
+```
+
+- 不设也能启动，但会退回内置的占位值，等于签名密钥公开，别人可伪造登录态，**上线前必须换成自己的**。
+- 长度没有硬限制，32 字节以上足够；带 `+` `/` `=` 直接写在 `-e` 后面即可。
+- **升级版本时沿用同一串**：换掉会让已登录的会话失效（重新登录即可），数据不受影响。
+- 用 fpk 安装时，这个值在应用目录下的 `docker/docker-compose.yaml` 里；改完执行
+  `cd /vol1/@appcenter/compass-nav/docker && docker compose up -d` 生效。升级 fpk 可能覆盖该文件，升级后需要再确认一次。
 
 想从源码自己打包（版本号写在 `fpk/manifest`）：
 
@@ -92,7 +107,7 @@ bash build-fpk.sh      # 需要先安装 fnpack，且已把源码放在仓库根
 | `SERVER_PORT` | `3002` | 监听端口 |
 | `SERVER_HOST` | `0.0.0.0` | 监听地址 |
 | `DATA_DIR` | `/app/data` | 数据目录（数据库与壁纸） |
-| `JWT_SECRET` | 内置默认值 | **上线前必须修改** |
+| `JWT_SECRET` | 内置占位值 | 登录凭证签名密钥，**上线前必须改成自己的随机串**（`openssl rand -base64 32`），不是登录密码 |
 | `TZ` | `Asia/Shanghai` | 时区 |
 
 ## 目录结构
