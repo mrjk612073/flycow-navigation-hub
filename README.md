@@ -49,7 +49,7 @@ fpk 里的 compose 只引用镜像、不写 `build`；`pull_policy` 用默认行
 ```bash
 docker run -d --name compass-nav -p 3002:3002 \
   -e TZ=Asia/Shanghai \
-  -e JWT_SECRET=<用 openssl rand -base64 32 生成，见下方说明> \
+  -e JWT_SECRET=7pv8WshY5heC4AatJco3+ujALfgmm5z4A8AK4MU8E1w= \
   -v compass-nav-data:/app/data \
   --restart unless-stopped \
   registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.12
@@ -66,7 +66,7 @@ services:
       - "3002:3002"
     environment:
       TZ: "Asia/Shanghai"
-      JWT_SECRET: "<用 openssl rand -base64 32 生成，见下方说明>"
+      JWT_SECRET: "7pv8WshY5heC4AatJco3+ujALfgmm5z4A8AK4MU8E1w="
     volumes:
       - compass-nav-data:/app/data
     restart: unless-stopped
