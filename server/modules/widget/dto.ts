@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import {
   IsArray,
   IsInt,
+  IsNumber,
   IsObject,
   IsOptional,
   IsString,
@@ -45,12 +46,12 @@ export class CreateWidgetDto implements CreateWidgetRequest {
   gridRow!: number;
 
   @Type(() => Number)
-  @IsInt()
+  @IsNumber()
   @Min(1)
   sizeW!: number;
 
   @Type(() => Number)
-  @IsInt()
+  @IsNumber()
   @Min(1)
   sizeH!: number;
 }
@@ -79,13 +80,13 @@ export class UpdateWidgetDto implements UpdateWidgetRequest {
 
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
+  @IsNumber()
   @Min(1)
   sizeW?: number;
 
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
+  @IsNumber()
   @Min(1)
   sizeH?: number;
 
@@ -110,12 +111,12 @@ export class BatchWidgetPositionDto {
   gridRow!: number;
 
   @Type(() => Number)
-  @IsInt()
+  @IsNumber()
   @Min(1)
   sizeW!: number;
 
   @Type(() => Number)
-  @IsInt()
+  @IsNumber()
   @Min(1)
   sizeH!: number;
 }

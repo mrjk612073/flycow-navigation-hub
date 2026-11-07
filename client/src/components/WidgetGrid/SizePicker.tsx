@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { Button } from '@client/src/components/ui/button';
 import { SIZE_PRESETS } from './utils';
 import { cn } from '@/lib/utils';
@@ -11,6 +11,12 @@ export interface SizePickerProps {
   maxRows?: number;
 }
 
+const STEP = 0.5;
+
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+const roundStep = (v: number) => Math.round(v / STEP) * STEP;
+
 const SizePicker = ({
   initialW,
   initialH,
@@ -22,6 +28,11 @@ const SizePicker = ({
   const [selectedH, setSelectedH] = useState(initialH);
   const isDraggingRef = useRef(false);
   const startCellRef = useRef({ w: initialW, h: initialH });
+
+  useEffect(() => {
+    setSelectedW(initialW);
+    setSelectedH(initialH);
+  }, [initialW, initialH]);
 
   const handleCellDown = useCallback((w: number, h: number) => {
     isDraggingRef.current = true;
@@ -43,22 +54,24 @@ const SizePicker = ({
     isDraggingRef.current = false;
   }, []);
 
+  const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+
   return (
     <div
-      className="flex flex-col gap-3 select-none"
+      className="flex flex-col gap-3 select-none w-[232px]"
       onPointerLeave={handlePointerUp}
       onPointerUp={handlePointerUp}
     >
-      <div className="text-xs text-white/50 font-medium">调整尺寸（拖选或点击）</div>
+      <div className="text-xs text-white/50 font-medium">调整尺寸（拖选格子，或下面的滑杆细调）</div>
       <div
-        className="grid gap-1 p-2 bg-white/5 rounded-lg"
+        className="grid gap-1 p-2 bg-white/5 rounded-lg mx-auto"
         style={{ gridTemplateColumns: `repeat(${maxCols}, 24px)` }}
       >
         {Array.from({ length: maxRows }).map((_, row) =>
           Array.from({ length: maxCols }).map((_, col) => {
             const w = col + 1;
             const h = row + 1;
-            const isSelected = w <= selectedW && h <= selectedH;
+            const isSelected = w <= Math.ceil(selectedW) && h <= Math.ceil(selectedH);
             return (
               <div
                 key={`${col}-${row}`}
@@ -81,8 +94,42 @@ const SizePicker = ({
         )}
       </div>
 
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between text-xs text-white/60">
+          <span>宽</span>
+          <span className="font-mono text-primary">{fmt(selectedW)} 格</span>
+        </div>
+        <input
+          type="range"
+          min={1}
+          max={maxCols}
+          step={STEP}
+          value={selectedW}
+          className="w-full accent-[hsl(var(--primary))] cursor-pointer"
+          onChange={(e) => setSelectedW(roundStep(clamp(Number(e.target.value), 1, maxCols)))}
+          onPointerDown={(e) => e.stopPropagation()}
+        />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between text-xs text-white/60">
+          <span>高</span>
+          <span className="font-mono text-primary">{fmt(selectedH)} 格</span>
+        </div>
+        <input
+          type="range"
+          min={1}
+          max={maxRows}
+          step={STEP}
+          value={selectedH}
+          className="w-full accent-[hsl(var(--primary))] cursor-pointer"
+          onChange={(e) => setSelectedH(roundStep(clamp(Number(e.target.value), 1, maxRows)))}
+          onPointerDown={(e) => e.stopPropagation()}
+        />
+      </div>
+
       <div className="text-xs text-white/70 text-center">
-        当前：<span className="font-mono text-primary">{selectedW} × {selectedH}</span>
+        当前：<span className="font-mono text-primary">{fmt(selectedW)} × {fmt(selectedH)}</span>
       </div>
 
       <div className="grid grid-cols-3 gap-1.5">

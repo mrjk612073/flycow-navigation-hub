@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   GripVertical,
   Trash2,
@@ -23,7 +23,13 @@ export interface WidgetItemProps {
   onDelete?: () => void;
   onPointerDown?: (e: React.PointerEvent) => void;
   isMobile?: boolean;
+  cellSize?: { w: number; h: number };
+  gap?: number;
+  maxCols?: number;
+  maxRows?: number;
 }
+
+const RESIZE_STEP = 0.5;
 
 const WidgetItem = ({
   widget,
@@ -32,8 +38,14 @@ const WidgetItem = ({
   onDelete,
   onPointerDown,
   isMobile = false,
+  cellSize = { w: 0, h: 0 },
+  gap = 20,
+  maxCols = 6,
+  maxRows = 8,
 }: WidgetItemProps) => {
   const [sizePickerOpen, setSizePickerOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const liveSizeRef = useRef<{ w: number; h: number } | null>(null);
 
   const handleSizeApply = (w: number, h: number) => {
     onResize(w, h);
@@ -46,8 +58,60 @@ const WidgetItem = ({
     e.stopPropagation();
   };
 
+  const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+  const handleResizePointerDown = (e: React.PointerEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+
+    const holder = rootRef.current?.parentElement;
+    if (!holder || cellSize.w <= 0) return;
+
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startW = widget.sizeW;
+    const startH = widget.sizeH;
+    const cw = cellSize.w + gap;
+    const ch = cellSize.h + gap;
+    liveSizeRef.current = { w: startW, h: startH };
+
+    const applySize = (w: number, h: number) => {
+      holder.style.width = `${w * cellSize.w + (w - 1) * gap}px`;
+      holder.style.height = `${h * cellSize.h + (h - 1) * gap}px`;
+    };
+
+    const onMove = (ev: PointerEvent) => {
+      const dw = (ev.clientX - startX) / cw;
+      const dh = (ev.clientY - startY) / ch;
+      const rawW = startW + dw;
+      const rawH = startH + dh;
+      const w = clamp(Math.round(rawW / RESIZE_STEP) * RESIZE_STEP, 1, maxCols);
+      const h = clamp(Math.round(rawH / RESIZE_STEP) * RESIZE_STEP, 1, maxRows);
+      liveSizeRef.current = { w, h };
+      holder.style.transition = 'none';
+      applySize(w, h);
+    };
+
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      holder.style.transition = '';
+      const size = liveSizeRef.current;
+      liveSizeRef.current = null;
+      if (size && (size.w !== startW || size.h !== startH)) {
+        onResize(size.w, size.h);
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  };
+
   return (
     <div
+      ref={rootRef}
       className={cn(
         'relative w-full h-full glass-card overflow-hidden group',
         isEditMode && !isGroupTitle && 'cursor-grab active:cursor-grabbing',
@@ -94,8 +158,8 @@ const WidgetItem = ({
                   initialW={widget.sizeW}
                   initialH={widget.sizeH}
                   onApply={handleSizeApply}
-                  maxCols={6}
-                  maxRows={6}
+                  maxCols={maxCols}
+                  maxRows={maxRows}
                 />
               </PopoverContent>
             </Popover>
@@ -111,6 +175,14 @@ const WidgetItem = ({
               <Trash2 size={14} strokeWidth={1.5} />
             </Button>
           </div>
+
+          <div
+            className="absolute bottom-0 right-0 h-3.5 w-3.5 z-20 cursor-se-resize rounded-tl-md bg-primary/70 hover:bg-primary"
+            style={{ touchAction: 'none' }}
+            aria-label="拖动调整大小"
+            role="button"
+            onPointerDown={handleResizePointerDown}
+          />
         </>
       )}
 

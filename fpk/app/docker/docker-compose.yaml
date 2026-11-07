@@ -1,6 +1,6 @@
 services:
   compass-nav:
-    image: "registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.12"
+    image: "registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.13"
     container_name: compass-nav
     ports:
       - "3002:3002"

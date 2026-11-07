@@ -46,7 +46,7 @@ function resolveCollisions(
   for (const widget of sorted) {
     const w = Math.min(widget.sizeW, totalCols);
     const h = Math.max(1, widget.sizeH);
-    const col = Math.min(Math.max(0, widget.gridCol), totalCols - w);
+    const col = Math.max(0, Math.floor(Math.min(Math.max(0, widget.gridCol), totalCols - w)));
     let row = Math.max(0, widget.gridRow);
 
     const candidate = { ...widget, gridCol: col, gridRow: row, sizeW: w, sizeH: h };
@@ -382,7 +382,7 @@ const WidgetGrid = ({
 
         const pos = getCellFromPoint(e.clientX, e.clientY);
         if (pos) {
-          ds.overCol = Math.min(pos.col, colsRef.current - widget.sizeW);
+          ds.overCol = Math.max(0, Math.floor(Math.min(pos.col, colsRef.current - widget.sizeW)));
           ds.overRow = pos.row;
           ds.lastOverCol = ds.overCol;
           ds.lastOverRow = ds.overRow;
@@ -439,7 +439,7 @@ const WidgetGrid = ({
 
       const pos = getCellFromPoint(e.clientX, e.clientY);
       if (pos) {
-        const newOverCol = Math.min(pos.col, colsRef.current - ds.sizeW);
+        const newOverCol = Math.max(0, Math.floor(Math.min(pos.col, colsRef.current - ds.sizeW)));
         const newOverRow = pos.row;
 
         if (newOverCol !== ds.lastOverCol || newOverRow !== ds.lastOverRow) {
@@ -739,8 +739,8 @@ const WidgetGrid = ({
           aria-hidden="true"
           style={{
             backgroundImage: `
-              linear-gradient(to right, hsl(0 0% 100% / 0.08) 1px, transparent 1px),
-              linear-gradient(to bottom, hsl(0 0% 100% / 0.08) 1px, transparent 1px)
+              linear-gradient(to right, hsl(0 0% 100% / 0.05) 1px, transparent 1px),
+              linear-gradient(to bottom, hsl(0 0% 100% / 0.05) 1px, transparent 1px)
             `,
             backgroundSize: `${cellSize.w + gap}px ${cellSize.h + gap}px`,
           }}
@@ -772,6 +772,10 @@ const WidgetGrid = ({
               onDelete={() => handleDelete(widget.id)}
               onPointerDown={(e) => handlePointerDown(widget.id, e)}
               isMobile={isMobile}
+              cellSize={cellSize}
+              gap={gap}
+              maxCols={cols}
+              maxRows={8}
             />
           </div>
         ))}
