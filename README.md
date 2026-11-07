@@ -41,7 +41,7 @@ cd /vol1/@appcenter/compass-nav/docker
 docker build -f src/Dockerfile -t compass-nav:1.0.11 ./src
 ```
 
-镜像构建约 5 分钟，可以放后台跑。构建好之后：应用中心 → 手动安装，选 `导航页-1.0.11.fpk`。
+镜像构建约 5 分钟，可以放后台跑。安装包在[发行版](https://gitee.com/murong-junkun/flycow-navigation-hub/releases)里，下载 `导航页-1.0.11.fpk`，再走应用中心 → 手动安装。
 
 安装过程只做解压 + `docker compose up`，实测 **115 秒**完成。作为对比，现场构建的旧方式需要 6–8 分钟，
 且与 NAS 上已积累的构建缓存并不共享——每次都会重跑 apt、`npm ci` 和前后端编译。
