@@ -1,7 +1,6 @@
 services:
   compass-nav:
-    image: "compass-nav:1.0.11"
-    pull_policy: never
+    image: "registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.12"
     container_name: compass-nav
     ports:
       - "3002:3002"

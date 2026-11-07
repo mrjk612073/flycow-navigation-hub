@@ -31,27 +31,55 @@ docker compose up -d --build
 
 首次构建约 5–8 分钟（`npm ci` 装依赖 + 前后端编译），之后镜像不变时重启是秒级。
 
-### 飞牛 fnOS fpk（推荐：安装不编译，1–2 分钟）
+### 飞牛 fnOS fpk（推荐：应用中心一键安装）
 
-fpk 里的 compose 只引用镜像、不写 `build`，所以**安装前目标机器上要先有镜像**：
+镜像已发布到阿里云公开仓库 `registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav`，
+fpk 安装时会自动拉取，不需要在现场构建，也不需要提前准备镜像。
 
-```bash
-# 在 NAS 上执行，源码位于 /vol1/@appcenter/compass-nav/docker/src
-cd /vol1/@appcenter/compass-nav/docker
-docker build -f src/Dockerfile -t compass-nav:1.0.11 ./src
-```
+安装包在[发行版](https://gitee.com/murong-junkun/flycow-navigation-hub/releases)里，下载最新的 `导航页-x.y.z.fpk`，
+再走 应用中心 -> 手动安装 -> 从电脑上传。
 
-镜像构建约 5 分钟，可以放后台跑。安装包在[发行版](https://gitee.com/murong-junkun/flycow-navigation-hub/releases)里，下载 `导航页-1.0.11.fpk`，再走应用中心 → 手动安装。
+实测：镜像已在本机时安装约 **1.5 分钟**；首次需要拉镜像时约 **3-4 分钟**（695 MB，国内直连）。
+作为对比，现场构建的旧方式要 6-8 分钟，且每次都会重跑 apt、`npm ci` 和前后端编译。
 
-安装过程只做解压 + `docker compose up`，实测 **115 秒**完成。作为对比，现场构建的旧方式需要 6–8 分钟，
-且与 NAS 上已积累的构建缓存并不共享——每次都会重跑 apt、`npm ci` 和前后端编译。
-
-compose 中的 `pull_policy: never` 表示只用本地镜像、不去 Docker Hub 拉取：镜像在就立刻启动，
-不在会直接报错而不是卡在网络上。**升级版本号后要构建对应 tag 的镜像**（如 `compass-nav:1.0.12`），否则容器起不来。
-
+fpk 里的 compose 只引用镜像、不写 `build`；`pull_policy` 用默认行为（本地有就用、没有才拉）。
 数据保存在 Docker 命名卷 `compass-nav-data`，卸载不会删除。
 
-想从源码自己打包：
+### 纯 Docker：一条命令跑起来
+
+不想装 fpk、也不打算改代码，直接拉镜像即可（公开仓库，不用登录）：
+
+```bash
+docker run -d --name compass-nav -p 3002:3002 \
+  -e TZ=Asia/Shanghai \
+  -e JWT_SECRET=换成一串长随机字符 \
+  -v compass-nav-data:/app/data \
+  --restart unless-stopped \
+  registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.12
+```
+
+或写成 compose：
+
+```yaml
+services:
+  compass-nav:
+    image: registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.12
+    container_name: compass-nav
+    ports:
+      - "3002:3002"
+    environment:
+      TZ: "Asia/Shanghai"
+      JWT_SECRET: "换成一串长随机字符"
+    volumes:
+      - compass-nav-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  compass-nav-data:
+    name: compass-nav-data
+```
+
+想从源码自己打包（版本号写在 `fpk/manifest`）：
 
 ```bash
 cd fpk
