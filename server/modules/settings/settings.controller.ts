@@ -11,7 +11,10 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import * as fs from 'node:fs';
-import { SettingsService } from './settings.service';
+import {
+  SettingsService,
+} from './settings.service';
+import { verifyUserToken } from '../auth/auth.service';
 import { AuthGuard, type AuthRequest } from '../auth/auth.guard';
 import {
   ChangePasswordDto,
@@ -47,11 +50,18 @@ export class SettingsController {
     return this.settingsService.verifyPassword(dto.password);
   }
 
-  private ensureEditor(xEditToken: string | undefined): void {
-    const valid = this.settingsService.validateEditToken(xEditToken);
-    if (!valid) {
-      throw new ForbiddenException('无效的编辑令牌');
+  private ensureEditor(
+    xEditToken: string | undefined,
+    xAppAuth?: string,
+  ): void {
+    if (this.settingsService.validateEditToken(xEditToken)) return;
+    // 已登录管理员（JWT）同样具备公共设置写权限
+    const bearer = (xAppAuth ?? '').trim();
+    if (bearer.toLowerCase().startsWith('bearer ')) {
+      const user = verifyUserToken(bearer.slice(7).trim());
+      if (user && user.role === 'admin') return;
     }
+    throw new ForbiddenException('无效的编辑令牌');
   }
 
   // ============ 公共设置写接口 ============
@@ -59,9 +69,10 @@ export class SettingsController {
   @Patch()
   async updateSettings(
     @Headers('x-edit-token') xEditToken: string | undefined,
+    @Headers('x-app-auth') xAppAuth: string | undefined,
     @Body() dto: UpdateSettingsDto,
   ): Promise<{ settings: AppSettings }> {
-    this.ensureEditor(xEditToken);
+    this.ensureEditor(xEditToken, xAppAuth);
     const settings = await this.settingsService.updateSettings({
       wallpaperInterval: dto.wallpaperInterval,
       wallpaperEnabled: dto.wallpaperEnabled,
@@ -92,9 +103,10 @@ export class SettingsController {
   @Post('change-password')
   async changePassword(
     @Headers('x-edit-token') xEditToken: string | undefined,
+    @Headers('x-app-auth') xAppAuth: string | undefined,
     @Body() dto: ChangePasswordDto,
   ): Promise<{ success: true }> {
-    this.ensureEditor(xEditToken);
+    this.ensureEditor(xEditToken, xAppAuth);
     await this.settingsService.changePassword(dto.oldPassword, dto.newPassword);
     return { success: true };
   }
@@ -102,17 +114,19 @@ export class SettingsController {
   @Get('export')
   async exportData(
     @Headers('x-edit-token') xEditToken: string | undefined,
+    @Headers('x-app-auth') xAppAuth: string | undefined,
   ): Promise<ExportDataResponse> {
-    this.ensureEditor(xEditToken);
+    this.ensureEditor(xEditToken, xAppAuth);
     return this.settingsService.exportData();
   }
 
   @Post('import')
   async importData(
     @Headers('x-edit-token') xEditToken: string | undefined,
+    @Headers('x-app-auth') xAppAuth: string | undefined,
     @Body() dto: ImportDataDto,
   ): Promise<ImportDataResponse> {
-    this.ensureEditor(xEditToken);
+    this.ensureEditor(xEditToken, xAppAuth);
     if (!dto.data) {
       throw new BadRequestException('缺少导入数据');
     }

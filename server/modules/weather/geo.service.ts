@@ -9,11 +9,30 @@ export class GeoService {
 
   constructor(private readonly httpService: HttpService) {}
 
+  /**
+   * 内网 / 回环地址：ip-api 会直接返回“private range”，
+   * 因此改为查询服务端自身出口公网 IP（局域网部署时即宽带出口，通常落在同一城市）。
+   */
+  private isPrivateIp(ip?: string): boolean {
+    if (!ip) return true;
+    const v = ip.trim();
+    if (!v) return true;
+    if (v === '::1' || v.startsWith('::ffff:127.') || v.startsWith('fe80:') || v.startsWith('fc') || v.startsWith('fd')) {
+      return true;
+    }
+    const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(v);
+    if (!m) return false;
+    const [a, b] = [Number(m[1]), Number(m[2])];
+    if (a === 10 || a === 127) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 169 && b === 254) return true;
+    return false;
+  }
+
   async getIpLocation(ip: string): Promise<IpLocationResult> {
     try {
-      const queryIp = ip && ip !== '::1' && ip !== '127.0.0.1' && ip !== '::ffff:127.0.0.1'
-        ? ip
-        : '';
+      const queryIp = this.isPrivateIp(ip) ? '' : ip;
       const url = `http://ip-api.com/json/${queryIp}?lang=zh-CN&fields=status,message,country,regionName,city,district,lat,lon,isp,query`;
       const res = await firstValueFrom(
         this.httpService.get(url, { timeout: 5000 }),

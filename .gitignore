@@ -82,6 +82,9 @@ pnpm-lock.yaml
 # fpk 打包产物
 *.fpk
 
+# fpk 打包时由 build 脚本从仓库同步进去的源码副本，不入库
+/fpk/app/docker/src/
+
 # 应用构建平台的元数据
 .spark/
 .spark_project

@@ -261,9 +261,10 @@ const WeatherWidget = ({ size }: { size: WidgetSize }) => {
   const forecast = useMemo<WeatherForecastDay[]>(() => weather?.forecast?.slice(0, 3) ?? [], [weather]);
 
   const locationDisplay = useMemo(() => {
-    if (weather?.location) return weather.location;
+    // 优先用本地的中文地名（如「浙江省 丽水市」），wttr.in 返回的是英文拼写
     if (weatherLocationName) return weatherLocationName;
     if (weatherLocation) return weatherLocation;
+    if (weather?.location) return weather.location;
     return '定位中...';
   }, [weather, weatherLocationName, weatherLocation]);
 

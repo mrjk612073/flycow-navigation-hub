@@ -73,7 +73,9 @@ interface SearchResult {
   code: string;
   name: string;
   fullName: string;
-  level: 'province' | 'city';
+  level: 'province' | 'city' | 'district';
+  /** 用于天气查询的地名（不带“省/市”后缀，wttr.in 等按城市名匹配） */
+  queryName: string;
 }
 
 export default function WeatherSettings() {
@@ -208,23 +210,12 @@ export default function WeatherSettings() {
       return;
     }
 
-    if (!isSecureContext) {
-      setGeoStatus('failed');
-      setGeoError({
-        code: -2,
-        message: '浏览器定位要求 HTTPS 环境',
-        detail: '当前为非安全环境，浏览器禁止定位。请使用 HTTPS 域名访问，或改用手动搜索城市。',
-      });
-      return;
-    }
-
-    if (isInIframe) {
-      setGeoStatus('failed');
-      setGeoError({
-        code: -3,
-        message: '当前在框架中运行，定位被浏览器策略限制',
-        detail: '请在新窗口或正式地址中打开本页，或改用手动搜索城市 / 网络粗定位。',
-      });
+    // 局域网 HTTP（非安全上下文）或 iframe 下浏览器禁止地理定位，
+    // 直接自动回退到网络（IP）粗定位，避免用户点了没反应。
+    if (!isSecureContext || isInIframe) {
+      setGeoStatus('idle');
+      setGeoError(null);
+      handleLocationModeChange('ip');
       return;
     }
 
@@ -334,7 +325,7 @@ export default function WeatherSettings() {
     checkPermission();
   }, [checkPermission]);
 
-  // 城市搜索（基于本地 PROVINCES 数据）
+  // 城市搜索（基于本地 PROVINCES 数据：省 / 市 / 区县 三级）
   const handleSearchChange = (keyword: string) => {
     setSearchKeyword(keyword);
     if (!keyword.trim()) {
@@ -343,29 +334,61 @@ export default function WeatherSettings() {
       return;
     }
     const kw = keyword.trim().toLowerCase();
-    const results: SearchResult[] = [];
+    const stripRegionSuffix = (name: string) =>
+      name.replace(/(特别行政区|维吾尔自治区|壮族自治区|回族自治区|自治区|省|市)$/g, '');
+
+    const provinceHits: SearchResult[] = [];
+    const cityHits: SearchResult[] = [];
+    const districtHits: SearchResult[] = [];
+
     for (const prov of PROVINCES) {
       if (prov.name.toLowerCase().includes(kw)) {
-        results.push({
+        provinceHits.push({
           code: prov.code,
           name: prov.name,
           fullName: prov.name,
           level: 'province',
+          queryName: stripRegionSuffix(prov.name),
         });
       }
-      if (prov.children) {
-        for (const city of prov.children) {
-          if (city.name.toLowerCase().includes(kw)) {
-            results.push({
-              code: city.code,
-              name: city.name,
-              fullName: `${prov.name} ${city.name}`,
-              level: 'city',
+      if (!prov.children) continue;
+      for (const city of prov.children) {
+        if (city.name.toLowerCase().includes(kw)) {
+          cityHits.push({
+            code: city.code,
+            name: city.name,
+            fullName: prov.name === city.name ? city.name : `${prov.name} ${city.name}`,
+            level: 'city',
+            queryName: stripRegionSuffix(city.name),
+          });
+        }
+        if (!city.children) continue;
+        for (const dist of city.children) {
+          if (dist.name.toLowerCase().includes(kw)) {
+            districtHits.push({
+              code: dist.code,
+              name: dist.name,
+              fullName:
+                prov.name === city.name
+                  ? `${city.name} ${dist.name}`
+                  : `${prov.name} ${city.name} ${dist.name}`,
+              level: 'district',
+              // 区县级天气按所属城市查询更稳（wttr.in 不认区县名）
+              queryName: stripRegionSuffix(city.name),
             });
           }
         }
       }
     }
+
+    // 完全匹配优先，其次省级 > 地级市 > 区县
+    const rank = (r: SearchResult) =>
+      (r.name.replace(/(市|区|县)$/g, '') === keyword.trim() ? 0 : 100) +
+      (r.level === 'province' ? 0 : r.level === 'city' ? 1 : 2);
+    const results = [...provinceHits, ...cityHits, ...districtHits].sort(
+      (a, b) => rank(a) - rank(b) || a.name.length - b.name.length,
+    );
+
     setSearchResults(results.slice(0, 20));
     setShowSearchDropdown(true);
   };
@@ -374,23 +397,13 @@ export default function WeatherSettings() {
   const handleSelectSearchResult = (result: SearchResult) => {
     setSearchKeyword(result.fullName);
     setShowSearchDropdown(false);
-    if (result.level === 'province') {
-      const patch: Partial<AppSettings> = {
-        weatherLocation: result.name,
-        weatherLocationName: result.fullName,
-        weatherAdcode: result.code,
-      };
-      setLocalSettings((prev) => ({ ...prev, ...patch }));
-      updateMutation.mutate(patch);
-    } else {
-      const patch: Partial<AppSettings> = {
-        weatherLocation: result.name,
-        weatherLocationName: result.fullName,
-        weatherAdcode: result.code,
-      };
-      setLocalSettings((prev) => ({ ...prev, ...patch }));
-      updateMutation.mutate(patch);
-    }
+    const patch: Partial<AppSettings> = {
+      weatherLocation: result.queryName,
+      weatherLocationName: result.fullName,
+      weatherAdcode: result.code,
+    };
+    setLocalSettings((prev) => ({ ...prev, ...patch }));
+    updateMutation.mutate(patch);
   };
 
   // 省选择
@@ -495,7 +508,7 @@ export default function WeatherSettings() {
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent portalled={false}>
+              <SelectContent>
                 <SelectItem value="c">摄氏度（°C）</SelectItem>
                 <SelectItem value="f">华氏度（°F）</SelectItem>
               </SelectContent>
@@ -542,7 +555,7 @@ export default function WeatherSettings() {
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
-            <SelectContent portalled={false}>
+            <SelectContent>
               <SelectItem value="wttr">内置免费源 (wttr.in)</SelectItem>
               <SelectItem value="qweather">和风天气 QWeather</SelectItem>
               <SelectItem value="amap">高德开放平台</SelectItem>
@@ -859,7 +872,7 @@ export default function WeatherSettings() {
                     >
                       <span className="font-medium">{result.name}</span>
                       <span className="text-xs text-muted-foreground ml-2">
-                        {result.fullName}
+                        {result.fullName.split(' ').slice(0, -1).join(' ')}
                       </span>
                     </button>
                   ))}
@@ -1010,7 +1023,7 @@ export default function WeatherSettings() {
                     <SelectTrigger>
                       <SelectValue placeholder="选择省份" />
                     </SelectTrigger>
-                    <SelectContent portalled={false}>
+                    <SelectContent>
                       {PROVINCES.map((prov) => (
                         <SelectItem key={prov.code} value={prov.code}>
                           {prov.name}
@@ -1029,7 +1042,7 @@ export default function WeatherSettings() {
                     <SelectTrigger>
                       <SelectValue placeholder="选择城市" />
                     </SelectTrigger>
-                    <SelectContent portalled={false}>
+                    <SelectContent>
                       {currentCities.map((city) => (
                         <SelectItem key={city.code} value={city.code}>
                           {city.name}

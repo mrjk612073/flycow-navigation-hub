@@ -245,6 +245,71 @@ export class WallpaperService {
     }
   }
 
+  /**
+   * 取一张在线壁纸的原始二进制。
+   * 前端直接用 /api/wallpaper/image 作为图片地址，
+   * 避免把整图 base64 塞进 JSON（体积膨胀 33%，且大图 data URL 在浏览器侧解码会失败）。
+   */
+  async getApiRandomImage(): Promise<{ data: Buffer; contentType: string } | null> {
+    const settingsRows = this.db
+      .select({
+        enabled: appSettings.wallpaperApiEnabled,
+        url: appSettings.wallpaperApiUrl,
+      })
+      .from(appSettings)
+      .limit(1)
+      .all();
+
+    const settings = settingsRows[0];
+    if (!settings || !settings.enabled || !settings.url) {
+      return null;
+    }
+
+    const apiUrl = settings.url;
+
+    try {
+      const response = await firstValueFrom(
+        this.httpService.get(apiUrl, {
+          timeout: 8000,
+          responseType: 'arraybuffer',
+        }),
+      );
+
+      const contentType = response.headers['content-type'] as string | undefined;
+      const buffer = Buffer.from(response.data as ArrayBuffer);
+
+      if (contentType?.startsWith('image/')) {
+        return { data: buffer, contentType };
+      }
+
+      if (contentType?.includes('application/json') || contentType?.includes('text/')) {
+        const imageUrl = this.extractImageUrl(buffer.toString('utf-8'), apiUrl);
+        if (imageUrl) {
+          const imageResponse = await firstValueFrom(
+            this.httpService.get(imageUrl, {
+              timeout: 8000,
+              responseType: 'arraybuffer',
+            }),
+          );
+          const imageContentType = imageResponse.headers['content-type'] as string | undefined;
+          if (imageContentType?.startsWith('image/')) {
+            return {
+              data: Buffer.from(imageResponse.data as ArrayBuffer),
+              contentType: imageContentType,
+            };
+          }
+        }
+      }
+
+      return null;
+    } catch (error) {
+      this.logger.warn(
+        `壁纸图片获取失败: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return null;
+    }
+  }
+
   private async fetchImageAsBase64(url: string): Promise<ApiRandomResponse> {
     try {
       const response = await firstValueFrom(

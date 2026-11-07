@@ -55,8 +55,8 @@ import { Image } from '@client/src/components/ui/image';
 const WALLPAPER_PRESETS = [
   { value: 'bing', label: '必应每日一图', url: 'https://cn.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=zh-CN' },
   { value: 'scenery', label: '随机风景', url: 'https://t.alcy.cc/pc' },
-  { value: 'anime', label: '随机二次元', url: 'https://api.btstu.cn/sjbz/api.php?format=images&lx=dongman' },
-  { value: 'acg', label: '随机ACG', url: 'https://www.loliapi.com/acg/pc/' },
+  { value: 'anime', label: '随机二次元', url: 'https://t.mwm.moe/pc' },
+  { value: 'acg', label: '自然风景', url: 'https://img.xjh.me/random_img.php?type=bg&ctype=nature&return=302' },
   { value: 'custom', label: '自定义', url: '' },
 ];
 

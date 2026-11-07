@@ -18,7 +18,7 @@ WORKDIR /app
 # - python3 / make / g++：better-sqlite3 回退到源码编译时需要
 # - git：部分 npm 包从 git 拉取
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends python3 make g++ git ca-certificates \
+    && apt-get install -y --no-install-recommends python3 make g++ ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 RUN if [ -n "$NPM_REGISTRY" ]; then npm config set registry "$NPM_REGISTRY"; fi
@@ -34,7 +34,7 @@ RUN npm pkg delete scripts.postinstall scripts.prepare || true
 # --ignore-scripts 会让 @swc/core、esbuild 这类包跳过安装脚本，
 # 平台二进制（@swc/core-linux-x64-gnu 等）装不上，
 # 构建时直接报 "Failed to load native binding"。
-RUN npm ci --no-audit --no-fund
+RUN npm ci --no-audit --no-fund --prefer-offline --no-progress
 
 # better-sqlite3 兜底：预编译包拉不到时在这里按源码编译
 RUN npm rebuild better-sqlite3 --no-audit --no-fund || true
