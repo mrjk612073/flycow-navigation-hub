@@ -47,12 +47,12 @@ export class CreateWidgetDto implements CreateWidgetRequest {
 
   @Type(() => Number)
   @IsNumber()
-  @Min(1)
+  @Min(0.5)
   sizeW!: number;
 
   @Type(() => Number)
   @IsNumber()
-  @Min(1)
+  @Min(0.5)
   sizeH!: number;
 }
 
@@ -81,13 +81,13 @@ export class UpdateWidgetDto implements UpdateWidgetRequest {
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
-  @Min(1)
+  @Min(0.5)
   sizeW?: number;
 
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
-  @Min(1)
+  @Min(0.5)
   sizeH?: number;
 
   @IsOptional()
@@ -112,12 +112,12 @@ export class BatchWidgetPositionDto {
 
   @Type(() => Number)
   @IsNumber()
-  @Min(1)
+  @Min(0.5)
   sizeW!: number;
 
   @Type(() => Number)
   @IsNumber()
-  @Min(1)
+  @Min(0.5)
   sizeH!: number;
 }
 

@@ -45,7 +45,7 @@ function resolveCollisions(
 
   for (const widget of sorted) {
     const w = Math.min(widget.sizeW, totalCols);
-    const h = Math.max(1, widget.sizeH);
+    const h = Math.max(0.5, widget.sizeH);
     const col = Math.max(0, Math.floor(Math.min(Math.max(0, widget.gridCol), totalCols - w)));
     let row = Math.max(0, widget.gridRow);
 
@@ -229,7 +229,7 @@ const WidgetGrid = ({
       const sortedOthers = [...others].sort((a, b) => a.sortOrder - b.sortOrder);
 
       const pw = Math.min(ds.sizeW, colsRef.current);
-      const ph = Math.max(1, ds.sizeH);
+      const ph = Math.max(0.5, ds.sizeH);
 
       const placed: Widget[] = [];
 
@@ -268,7 +268,7 @@ const WidgetGrid = ({
 
       for (const widget of sortedOthers) {
         const w = Math.min(widget.sizeW, colsRef.current);
-        const h = Math.max(1, widget.sizeH);
+        const h = Math.max(0.5, widget.sizeH);
         const { col, row } = findSlot(w, h);
         placed.push({ ...widget, gridCol: col, gridRow: row, sizeW: w, sizeH: h });
       }

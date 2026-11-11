@@ -11,7 +11,7 @@ export interface SizePickerProps {
   maxRows?: number;
 }
 
-const STEP = 0.5;
+const STEP = 0.05;
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
@@ -54,7 +54,7 @@ const SizePicker = ({
     isDraggingRef.current = false;
   }, []);
 
-  const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+  const fmt = (v: number) => (Math.abs(v - Math.round(v)) < 0.001 ? String(Math.round(v)) : v.toFixed(2).replace(/0+$/, '').replace(/\.$/, ''));
 
   return (
     <div
@@ -101,12 +101,12 @@ const SizePicker = ({
         </div>
         <input
           type="range"
-          min={1}
+          min={0.5}
           max={maxCols}
           step={STEP}
           value={selectedW}
           className="w-full accent-[hsl(var(--primary))] cursor-pointer"
-          onChange={(e) => setSelectedW(roundStep(clamp(Number(e.target.value), 1, maxCols)))}
+          onChange={(e) => setSelectedW(roundStep(clamp(Number(e.target.value), 0.5, maxCols)))}
           onPointerDown={(e) => e.stopPropagation()}
         />
       </div>
@@ -118,12 +118,12 @@ const SizePicker = ({
         </div>
         <input
           type="range"
-          min={1}
+          min={0.5}
           max={maxRows}
           step={STEP}
           value={selectedH}
           className="w-full accent-[hsl(var(--primary))] cursor-pointer"
-          onChange={(e) => setSelectedH(roundStep(clamp(Number(e.target.value), 1, maxRows)))}
+          onChange={(e) => setSelectedH(roundStep(clamp(Number(e.target.value), 0.5, maxRows)))}
           onPointerDown={(e) => e.stopPropagation()}
         />
       </div>

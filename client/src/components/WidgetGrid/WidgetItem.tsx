@@ -29,7 +29,9 @@ export interface WidgetItemProps {
   maxRows?: number;
 }
 
-const RESIZE_STEP = 0.5;
+const RESIZE_STEP = 0.05;
+const MIN_SIZE = 0.5;
+const fmt = (v: number) => (Math.abs(v - Math.round(v)) < 0.001 ? String(Math.round(v)) : v.toFixed(2).replace(/0+$/, '').replace(/\.$/, ''));
 
 const WidgetItem = ({
   widget,
@@ -89,8 +91,8 @@ const WidgetItem = ({
       const dh = axis === 'w' ? 0 : (ev.clientY - startY) / ch;
       const rawW = startW + dw;
       const rawH = startH + dh;
-      const w = clamp(Math.round(rawW / RESIZE_STEP) * RESIZE_STEP, 1, maxCols);
-      const h = clamp(Math.round(rawH / RESIZE_STEP) * RESIZE_STEP, 1, maxRows);
+      const w = Math.min(maxCols, Math.max(MIN_SIZE, Math.round(rawW / RESIZE_STEP) * RESIZE_STEP));
+      const h = Math.min(maxRows, Math.max(MIN_SIZE, Math.round(rawH / RESIZE_STEP) * RESIZE_STEP));
       if (w !== liveSizeRef.current?.w || h !== liveSizeRef.current?.h) {
         setLiveSize({ w, h });
       }
@@ -218,7 +220,7 @@ const WidgetItem = ({
 
           {liveSize && (
             <div className="absolute bottom-6 right-2 z-30 px-1.5 py-0.5 rounded bg-black/70 text-[11px] font-mono text-white pointer-events-none">
-              {liveSize.w} × {liveSize.h}
+              {fmt(liveSize.w)} × {fmt(liveSize.h)}
             </div>
           )}
         </>
