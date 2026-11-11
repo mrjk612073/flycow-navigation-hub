@@ -64,6 +64,21 @@ export class SettingsController {
     throw new ForbiddenException('无效的编辑令牌');
   }
 
+  /**
+   * 公共编辑密码（默认 admin123）只允许管理员修改：
+   * 必须携带管理员登录 JWT，仅凭编辑令牌不足以改密码。
+   */
+  private ensureAdminAuth(xAppAuth?: string): void {
+    const bearer = (xAppAuth ?? '').trim();
+    if (!bearer.toLowerCase().startsWith('bearer ')) {
+      throw new ForbiddenException('修改密码需要管理员登录');
+    }
+    const user = verifyUserToken(bearer.slice(7).trim());
+    if (!user || user.role !== 'admin') {
+      throw new ForbiddenException('仅管理员可以修改编辑密码');
+    }
+  }
+
   // ============ 公共设置写接口 ============
 
   @Patch()
@@ -106,6 +121,7 @@ export class SettingsController {
     @Headers('x-app-auth') xAppAuth: string | undefined,
     @Body() dto: ChangePasswordDto,
   ): Promise<{ success: true }> {
+    this.ensureAdminAuth(xAppAuth);
     this.ensureEditor(xEditToken, xAppAuth);
     await this.settingsService.changePassword(dto.oldPassword, dto.newPassword);
     return { success: true };

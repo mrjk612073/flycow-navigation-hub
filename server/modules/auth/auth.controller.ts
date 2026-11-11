@@ -12,6 +12,7 @@ import {
 import { AuthService } from './auth.service';
 import { AuthGuard, OptionalAuthGuard, AdminGuard, type AuthRequest } from './auth.guard';
 import {
+  ChangeOwnPasswordDto,
   LoginDto,
   RegisterDto,
   UpdateUserDto,
@@ -47,6 +48,21 @@ export class AuthController {
     }
     const user = await this.authService.findById(req.user.userId);
     return { user };
+  }
+
+  /** 普通用户自助修改自己的密码（需登录 + 校验当前密码） */
+  @UseGuards(AuthGuard)
+  @Patch('password')
+  async changeOwnPassword(
+    @Req() req: AuthRequest,
+    @Body() dto: ChangeOwnPasswordDto,
+  ): Promise<{ success: true }> {
+    await this.authService.changeOwnPassword(
+      req.user.userId,
+      dto.currentPassword,
+      dto.newPassword,
+    );
+    return { success: true };
   }
 
   @UseGuards(AuthGuard, AdminGuard)

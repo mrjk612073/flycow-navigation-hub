@@ -1,0 +1,18 @@
+[
+  {
+    "stepTitle": "卸载确认",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "卸载会移除「导航页」应用本身。账号、密码、卡片布局与壁纸保存在本机数据卷 <strong>compass-nav-data</strong> 中，<strong>默认保留</strong>，重新安装后可以继续使用。"
+      },
+      {
+        "type": "switch",
+        "field": "wizard_delete_data",
+        "label": "同时删除全部数据（账号、密码、卡片、壁纸），删除后不可恢复",
+        "initValue": "false",
+        "description": "不开启则只卸载应用，数据保留；开启则卸载完成后删除数据卷 compass-nav-data。"
+      }
+    ]
+  }
+]

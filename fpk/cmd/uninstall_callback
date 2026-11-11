@@ -1,2 +1,32 @@
 #!/bin/bash
+# 卸载完成后的清理：按「卸载向导」里用户的选择决定是否删除数据。
+# 向导字段 wizard_delete_data 会作为同名环境变量传给本脚本。
+# 默认（未开启）只卸载应用，数据卷 compass-nav-data 保留，重装后可恢复。
+
+VOLUME_NAME="compass-nav-data"
+CONTAINER_NAME="compass-nav"
+LOG="${TRIM_TEMP_LOGFILE:-/dev/null}"
+
+DELETE_DATA="$(printf '%s' "${wizard_delete_data:-false}" | tr '[:upper:]' '[:lower:]')"
+
+if [ "$DELETE_DATA" != "true" ]; then
+    echo "-- 保留数据卷 ${VOLUME_NAME}"
+    exit 0
+fi
+
+if ! command -v docker >/dev/null 2>&1; then
+    echo "未找到 docker 命令，跳过删除数据卷" >> "$LOG"
+    exit 0
+fi
+
+# 容器可能仍在引用数据卷，先移除容器引用再删卷
+docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
+
+if docker volume rm "$VOLUME_NAME" >/dev/null 2>&1; then
+    echo "-- 已按要求删除数据卷 ${VOLUME_NAME}"
+else
+    # 删除失败不阻塞卸载流程，但要把原因写到用户可见的系统日志里
+    echo "删除数据卷 ${VOLUME_NAME} 失败，可手动执行：docker volume rm ${VOLUME_NAME}" >> "$LOG"
+fi
+
 exit 0

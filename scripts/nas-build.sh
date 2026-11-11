@@ -1,12 +1,12 @@
 #!/bin/bash
-# NAS 上构建导航页 1.0.14 镜像（在飞牛终端里执行）
+# NAS 上构建导航页 1.0.15 镜像（在飞牛终端里执行）
 # 用法：curl -sL <raw 地址>/scripts/nas-build.sh | bash
 # 日志：/vol1/docker/cn-build.log
 
 LOG=/vol1/docker/cn-build.log
-TAG=registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.14
+TAG=registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.15
 ARCHIVE="https://gitee.com/murong-junkun/flycow-navigation-hub/repository/archive/master.tar.gz"
-WORK=/vol1/docker/cn-1014
+WORK=/vol1/docker/cn-1015
 
 mkdir -p /vol1/docker
 
@@ -24,6 +24,7 @@ mkdir -p /vol1/docker
 
   tar xzf src.tar.gz --strip-components=1 || { echo "!! tar failed"; exit 1; }
   echo "-- files: $(ls | wc -l)"
+  echo "-- version file: $(cat VERSION 2>/dev/null)"
   echo "-- has Dockerfile: $([ -f deploy/Dockerfile ] && echo yes || echo no)"
 
   echo "-- docker build starts"

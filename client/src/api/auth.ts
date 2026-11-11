@@ -146,3 +146,28 @@ export async function createUser(data: {
 export function logout(): void {
   clearAuthToken();
 }
+
+/** 普通用户自助修改自己的密码（需登录，服务端会校验当前密码） */
+export async function changeOwnPassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<{ success: true }> {
+  const res = await axiosForBackend.patch(
+    '/api/auth/password',
+    { currentPassword, newPassword },
+    { headers: { 'x-app-auth': `Bearer ${getAuthToken()}` } },
+  );
+  return res.data;
+}
+
+export interface AppInfo {
+  version: string;
+  appName: string;
+  dataDir: string;
+}
+
+/** 应用信息（版本号、数据目录） */
+export async function getAppInfo(): Promise<AppInfo> {
+  const res = await axiosForBackend.get('/api/meta/info');
+  return res.data;
+}

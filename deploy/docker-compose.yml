@@ -12,7 +12,9 @@ services:
       - SERVER_PORT=3002
       - SERVER_HOST=0.0.0.0
       - DATA_DIR=/app/data
+      - APP_VERSION=1.0.15
       - NODE_ENV=production
+    image: registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.15
       # 如需自定义 JWT 密钥，取消下行注释并改为随机字符串（至少32位）
       # - JWT_SECRET=change-me-to-a-very-long-random-secret-key
     volumes:

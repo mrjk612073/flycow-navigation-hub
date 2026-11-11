@@ -1,6 +1,6 @@
 import { useState, useEffect, type FormEvent } from 'react';
-import { X, Lock, LogOut, User, UserCog } from 'lucide-react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { X, Lock } from 'lucide-react';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { logger } from '@lark-apaas/client-toolkit/logger';
 import { Sheet, SheetContent, SheetTitle, SheetClose } from '@client/src/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -14,17 +14,18 @@ import GeneralSettings from './GeneralSettings';
 import WeatherSettings from './WeatherSettings';
 import AuthPanel from './AuthPanel';
 import UserManagement from './UserManagement';
+import AccountPanel from './AccountPanel';
 import { verifyPassword, setEditToken } from '@client/src/api/settings';
 import {
   getCachedUser,
   setCachedUser,
   getAuthToken,
   getMe,
+  getAppInfo,
   logout as authLogout,
   type NavUserExt,
 } from '@client/src/api/auth';
 import { cn } from '@/lib/utils';
-import { showConfirm } from '@lark-apaas/client-toolkit';
 
 interface SettingsPanelProps {
   open: boolean;
@@ -43,7 +44,6 @@ export default function SettingsPanel({
   onEditSuccess,
   initialTab = 'cards',
 }: SettingsPanelProps) {
-  const queryClient = useQueryClient();
   const isMobile = useIsMobile();
 
   const [activeTab, setActiveTab] = useState<string>('cards');
@@ -69,6 +69,14 @@ export default function SettingsPanel({
     queryFn: getMe,
     enabled: !!cachedUser && hasValidToken,
     staleTime: 60_000,
+    retry: false,
+  });
+
+  // 应用信息（版本号 / 数据目录），设置面板顶部统一展示版本
+  const { data: appInfo } = useQuery({
+    queryKey: ['appInfo'],
+    queryFn: getAppInfo,
+    staleTime: 5 * 60_000,
     retry: false,
   });
 
@@ -129,17 +137,6 @@ export default function SettingsPanel({
     logger.info('用户登录成功', user.username);
   };
 
-  // 退出登录
-  const handleLogout = async () => {
-    const confirmed = await showConfirm('确定要退出登录吗？');
-    if (!confirmed) return;
-    authLogout();
-    setLocalCachedUser(null);
-    queryClient.removeQueries({ queryKey: ['authMe'] });
-    queryClient.removeQueries({ queryKey: ['authUsers'] });
-    logger.info('用户已退出登录');
-  };
-
   const verifyMutation = useMutation({
     mutationFn: (pwd: string) => verifyPassword(pwd),
     onSuccess: (res) => {
@@ -194,9 +191,17 @@ export default function SettingsPanel({
         <SheetTitle className="sr-only">设置</SheetTitle>
         {/* 顶部标题栏 */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 shrink-0">
-          <h2 className="text-lg font-semibold text-foreground font-display">
-            设置
-          </h2>
+          <div className="flex items-baseline gap-2 min-w-0">
+            <h2 className="text-lg font-semibold text-foreground font-display">
+              设置
+            </h2>
+            <span
+              className="text-xs text-muted-foreground font-mono truncate"
+              title="应用版本号"
+            >
+              v{appInfo?.version ?? '...'}
+            </span>
+          </div>
           <SheetClose asChild>
             <button
               type="button"
@@ -314,53 +319,15 @@ export default function SettingsPanel({
                   <WeatherSettings />
                 </TabsContent>
                 <TabsContent value="general" className="mt-0">
-                  <GeneralSettings />
+                  <GeneralSettings canChangeEditPassword={isAdmin} />
                 </TabsContent>
                 {isLoggedIn && (
                   <TabsContent value="account" className="mt-0">
-                    <div className="space-y-4">
-                      <div className="glass-card rounded-lg p-4 space-y-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center">
-                            <User className="w-6 h-6 text-primary" />
-                          </div>
-                          <div>
-                            <div className="text-foreground font-medium">
-                              {currentUser?.displayName ||
-                                currentUser?.username}
-                            </div>
-                            <div className="text-xs text-muted-foreground">
-                              @{currentUser?.username}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <UserCog className="w-3.5 h-3.5" />
-                          <span>
-                            角色：
-                            {currentUser?.role === 'admin'
-                              ? '管理员'
-                              : '普通用户'}
-                          </span>
-                        </div>
-                      </div>
-
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        className="w-full"
-                        onClick={handleLogout}
-                      >
-                        <LogOut className="w-4 h-4" />
-                        退出登录
-                      </Button>
-
-                      {localEditMode && (
-                        <p className="text-xs text-muted-foreground text-center pt-2">
-                          当前同时处于公共数据编辑模式
-                        </p>
-                      )}
-                    </div>
+                    <AccountPanel
+                      currentUser={currentUser}
+                      dataDir={appInfo?.dataDir}
+                      onLoggedOut={() => setLocalCachedUser(null)}
+                    />
                   </TabsContent>
                 )}
                 {isAdmin && (

@@ -36,6 +36,16 @@ export class LoginDto implements LoginRequest {
   password!: string;
 }
 
+export class ChangeOwnPasswordDto {
+  @IsString()
+  @MinLength(1)
+  currentPassword!: string;
+
+  @IsString()
+  @MinLength(6, { message: '新密码至少 6 位' })
+  newPassword!: string;
+}
+
 export class UpdateUserDto {
   @IsOptional()
   @IsString()

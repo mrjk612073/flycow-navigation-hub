@@ -1,6 +1,6 @@
 services:
   compass-nav:
-    image: "registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.14"
+    image: "registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.15"
     # 不写 pull_policy：镜像已在本地就直接用；本地没有（例如应用中心升级会 down --rmi 清掉）
     # 时 compose 会先尝试拉取，拉不到就按下面的 build 现场构建，不依赖镜像仓库凭据。
     build:
@@ -13,6 +13,8 @@ services:
       SERVER_HOST: "0.0.0.0"
       SERVER_PORT: "3002"
       DATA_DIR: "/app/data"
+      # 设置面板里展示的版本号，与 manifest/package 保持一致
+      APP_VERSION: "1.0.15"
       JWT_SECRET: "please-change-this-to-a-long-random-string"
       NODE_OPTIONS: "--max-old-space-size=4096"
     volumes:

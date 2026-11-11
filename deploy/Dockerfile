@@ -70,6 +70,8 @@ WORKDIR /app
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./package.json
+# 版本号文件（界面「设置」里展示用）；构建时也可用环境变量 APP_VERSION 覆盖
+COPY --from=builder /app/VERSION ./VERSION
 
 # 环境变量
 # - SERVER_HOST=0.0.0.0：容器内必须监听所有网卡

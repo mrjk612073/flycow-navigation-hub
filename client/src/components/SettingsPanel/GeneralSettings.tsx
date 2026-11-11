@@ -48,7 +48,12 @@ const passwordSchema = z
 
 type PasswordFormValues = z.infer<typeof passwordSchema>;
 
-export default function GeneralSettings() {
+export default function GeneralSettings({
+  canChangeEditPassword = true,
+}: {
+  /** 编辑密码属于公共设置，只允许管理员修改 */
+  canChangeEditPassword?: boolean;
+}) {
   const queryClient = useQueryClient();
   const [localSettings, setLocalSettings] = useState<Partial<AppSettings>>({});
   const [importMode, setImportMode] = useState<'overwrite' | 'merge'>('merge');
@@ -337,10 +342,15 @@ export default function GeneralSettings() {
 
       <Separator className="bg-white/10" />
 
-      {/* 修改密码 */}
+      {/* 修改编辑密码：公共设置，仅管理员可见可改 */}
       <div className="space-y-3">
-        <h3 className="text-sm font-medium text-foreground">修改密码</h3>
-        <Form {...passwordForm}>
+        <h3 className="text-sm font-medium text-foreground">修改编辑密码</h3>
+        {canChangeEditPassword ? (
+          <>
+            <p className="text-xs text-muted-foreground">
+              编辑密码用于未登录时进入公共数据编辑模式，仅管理员可以修改。自己的登录密码请到「账号」页修改。
+            </p>
+            <Form {...passwordForm}>
           <form
             onSubmit={passwordForm.handleSubmit(handlePasswordSubmit)}
             className="space-y-3"
@@ -390,10 +400,16 @@ export default function GeneralSettings() {
               disabled={passwordMutation.isPending}
               className="w-full"
             >
-              修改密码
+              修改编辑密码
             </Button>
           </form>
         </Form>
+          </>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            编辑密码只能由管理员修改。如需修改自己的登录密码，请到「账号」页操作。
+          </p>
+        )}
       </div>
     </div>
   );

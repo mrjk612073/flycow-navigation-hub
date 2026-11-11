@@ -278,6 +278,42 @@ export class AuthService {
     return this.toNavUser(updated[0]);
   }
 
+  /**
+   * 用户自助修改自己的密码：必须校验当前密码。
+   * 管理员重置他人密码仍走 updateUser（AdminGuard 保护）。
+   */
+  async changeOwnPassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<void> {
+    const rows = await this.db
+      .select()
+      .from(navUsers)
+      .where(eq(navUsers.id, userId))
+      .limit(1);
+
+    if (rows.length === 0) {
+      throw new NotFoundException('用户不存在');
+    }
+
+    const row = rows[0];
+    if (!row.isActive) {
+      throw new UnauthorizedException('账户已被禁用');
+    }
+
+    if (!verifyPassword(currentPassword, row.passwordHash)) {
+      throw new UnauthorizedException('当前密码不正确');
+    }
+
+    await this.db
+      .update(navUsers)
+      .set({ passwordHash: hashPassword(newPassword) })
+      .where(eq(navUsers.id, userId));
+
+    this.logger.log(`用户 ${row.username} 修改了自己的密码`);
+  }
+
   async deleteUser(id: string): Promise<void> {
     const deleted = await this.db
       .delete(navUsers)
