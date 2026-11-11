@@ -1,7 +1,10 @@
 services:
   compass-nav:
     image: "registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.14"
-    pull_policy: never
+    # 不写 pull_policy：镜像已在本地就直接用；本地没有（例如应用中心升级会 down --rmi 清掉）
+    # 时 compose 会先尝试拉取，拉不到就按下面的 build 现场构建，不依赖镜像仓库凭据。
+    build:
+      context: ./src
     container_name: compass-nav
     ports:
       - "3002:3002"
