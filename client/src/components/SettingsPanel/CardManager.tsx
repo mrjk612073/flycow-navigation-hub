@@ -22,6 +22,7 @@ import {
   AlertDialogTitle,
 } from '@client/src/components/ui/alert-dialog';
 import { getNavData, deleteCard, deleteGroup, reorderCards } from '@client/src/api/nav';
+import { removeCardWidgets } from '@client/src/api/widget';
 import CardEditor from './CardEditor';
 import GroupEditor from './GroupEditor';
 import type { NavCard, NavGroup, NavGroupWithCards } from '@shared/api.interface';
@@ -53,8 +54,14 @@ export default function CardManager() {
   const deleteCardMutation = useMutation({
     mutationFn: (id: string) => deleteCard(id),
     retry: false,
-    onSuccess: () => {
+    onSuccess: async (_data, id: string) => {
       queryClient.invalidateQueries({ queryKey: ['navData'] });
+      try {
+        await removeCardWidgets(id);
+        queryClient.invalidateQueries({ queryKey: ['widgetLayout'] });
+      } catch (error) {
+        logger.error('清理首页占位失败', error);
+      }
       toast.success('卡片已删除');
       setDeleteCardId(null);
     },

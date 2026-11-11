@@ -14,7 +14,11 @@ import {
 } from '@nestjs/common';
 import { WidgetService } from './widget.service';
 import { SettingsService } from '../settings/settings.service';
-import { AuthGuard, type AuthRequest } from '../auth/auth.guard';
+import {
+  AuthGuard,
+  OptionalAuthGuard,
+  type AuthRequest,
+} from '../auth/auth.guard';
 import {
   CreateWidgetDto,
   UpdateWidgetDto,
@@ -30,11 +34,18 @@ export class WidgetController {
     private readonly settingsService: SettingsService,
   ) {}
 
-  private ensureEditor(xEditToken: string | undefined): void {
+  /**
+   * 编辑权限：编辑密码换来的 editor 令牌，或管理员登录态。
+   * 允许管理员直连，避免"登录后写公共数据一律 403"。
+   */
+  private ensureEditor(
+    xEditToken: string | undefined,
+    user?: { role?: string } | null,
+  ): void {
     const valid = this.settingsService.validateEditToken(xEditToken);
-    if (!valid) {
-      throw new ForbiddenException('无效的编辑令牌');
-    }
+    if (valid) return;
+    if (user && user.role === 'admin') return;
+    throw new ForbiddenException('无效的编辑令牌');
   }
 
   // ============ 公共读接口 ============
@@ -49,58 +60,70 @@ export class WidgetController {
 
   // ============ 公共写接口（编辑密码模式） ============
 
+  @UseGuards(OptionalAuthGuard)
   @Post()
   async createPublic(
+    @Req() req: AuthRequest,
     @Headers('x-edit-token') xEditToken: string | undefined,
     @Body() dto: CreateWidgetDto,
   ): Promise<Widget> {
-    this.ensureEditor(xEditToken);
+    this.ensureEditor(xEditToken, req.user);
     return this.widgetService.create(dto, 'public');
   }
 
+  @UseGuards(OptionalAuthGuard)
   @Patch(':id')
   async updatePublic(
+    @Req() req: AuthRequest,
     @Headers('x-edit-token') xEditToken: string | undefined,
     @Param('id') id: string,
     @Body() dto: UpdateWidgetDto,
   ): Promise<Widget> {
-    this.ensureEditor(xEditToken);
+    this.ensureEditor(xEditToken, req.user);
     return this.widgetService.update(id, dto, 'public');
   }
 
+  @UseGuards(OptionalAuthGuard)
   @Delete(':id')
   async removePublic(
+    @Req() req: AuthRequest,
     @Headers('x-edit-token') xEditToken: string | undefined,
     @Param('id') id: string,
   ): Promise<void> {
-    this.ensureEditor(xEditToken);
+    this.ensureEditor(xEditToken, req.user);
     return this.widgetService.remove(id, 'public');
   }
 
+  @UseGuards(OptionalAuthGuard)
   @Post('batch-update')
   async batchUpdatePublic(
+    @Req() req: AuthRequest,
     @Headers('x-edit-token') xEditToken: string | undefined,
     @Body() dto: BatchUpdateLayoutDto,
   ): Promise<{ updated: number }> {
-    this.ensureEditor(xEditToken);
+    this.ensureEditor(xEditToken, req.user);
     return this.widgetService.batchUpdateLayout(dto, 'public');
   }
 
+  @UseGuards(OptionalAuthGuard)
   @Post('reset')
   async resetPublic(
+    @Req() req: AuthRequest,
     @Headers('x-edit-token') xEditToken: string | undefined,
     @Body() dto: ResetLayoutDto,
   ): Promise<WidgetLayout> {
-    this.ensureEditor(xEditToken);
+    this.ensureEditor(xEditToken, req.user);
     return this.widgetService.resetLayout('public', dto.template ?? 'default');
   }
 
+  @UseGuards(OptionalAuthGuard)
   @Post('template/:name')
   async applyTemplatePublic(
+    @Req() req: AuthRequest,
     @Headers('x-edit-token') xEditToken: string | undefined,
     @Param('name') name: string,
   ): Promise<WidgetLayout> {
-    this.ensureEditor(xEditToken);
+    this.ensureEditor(xEditToken, req.user);
     return this.widgetService.applyTemplate('public', name);
   }
 

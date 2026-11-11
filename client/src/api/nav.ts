@@ -1,6 +1,6 @@
 import { axiosForBackend } from '@lark-apaas/client-toolkit/utils/getAxiosForBackend';
 import { logger } from '@lark-apaas/client-toolkit/logger';
-import { authHeaders } from './settings';
+import { authHeaders, isAuthTokenValid } from './settings';
 import type {
   NavDataResponse,
   NavCard,
@@ -51,11 +51,21 @@ function notifyFallback(message: string): void {
   window.dispatchEvent(new CustomEvent('api:fallback', { detail: { message } }));
 }
 
-// ============ 公共读接口（后端优先，失败降级到示例数据） ============
+// ============ 路径选择：登录用户走私有空间，否则走公共空间 ============
+
+function isUserLoggedIn(): boolean {
+  return isAuthTokenValid();
+}
+
+function navPath(path: string): string {
+  return isUserLoggedIn() ? `/api/nav/user/${path}` : `/api/nav/${path}`;
+}
+
+// ============ 读接口（后端优先，失败降级到示例数据） ============
 
 export async function getNavData(): Promise<NavDataResponse> {
   try {
-    const res = await axiosForBackend.get('/api/nav/all');
+    const res = await axiosForBackend.get(navPath('all'));
     return res.data;
   } catch (err) {
     notifyFallback('导航数据加载失败，已显示示例数据');
@@ -65,7 +75,7 @@ export async function getNavData(): Promise<NavDataResponse> {
 
 export async function getGroups(): Promise<NavGroup[]> {
   try {
-    const res = await axiosForBackend.get('/api/nav/groups');
+    const res = await axiosForBackend.get(navPath('groups'));
     return res.data;
   } catch (err) {
     notifyFallback('分组数据加载失败，已显示示例分组');
@@ -73,38 +83,38 @@ export async function getGroups(): Promise<NavGroup[]> {
   }
 }
 
-// ============ 公共写接口（失败正常抛错） ============
+// ============ 写接口（失败正常抛错） ============
 
 export async function createGroup(data: CreateGroupRequest): Promise<NavGroup> {
-  const res = await axiosForBackend.post('/api/nav/groups', data, { headers: authHeaders() });
+  const res = await axiosForBackend.post(navPath('groups'), data, { headers: authHeaders() });
   return res.data;
 }
 
 export async function updateGroup(id: string, data: UpdateGroupRequest): Promise<NavGroup> {
-  const res = await axiosForBackend.patch(`/api/nav/groups/${id}`, data, { headers: authHeaders() });
+  const res = await axiosForBackend.patch(navPath(`groups/${id}`), data, { headers: authHeaders() });
   return res.data;
 }
 
 export async function deleteGroup(id: string): Promise<void> {
-  await axiosForBackend.delete(`/api/nav/groups/${id}`, { headers: authHeaders() });
+  await axiosForBackend.delete(navPath(`groups/${id}`), { headers: authHeaders() });
 }
 
 export async function createCard(data: CreateCardRequest): Promise<NavCard> {
-  const res = await axiosForBackend.post('/api/nav/cards', data, { headers: authHeaders() });
+  const res = await axiosForBackend.post(navPath('cards'), data, { headers: authHeaders() });
   return res.data;
 }
 
 export async function updateCard(id: string, data: UpdateCardRequest): Promise<NavCard> {
-  const res = await axiosForBackend.patch(`/api/nav/cards/${id}`, data, { headers: authHeaders() });
+  const res = await axiosForBackend.patch(navPath(`cards/${id}`), data, { headers: authHeaders() });
   return res.data;
 }
 
 export async function deleteCard(id: string): Promise<void> {
-  await axiosForBackend.delete(`/api/nav/cards/${id}`, { headers: authHeaders() });
+  await axiosForBackend.delete(navPath(`cards/${id}`), { headers: authHeaders() });
 }
 
 export async function reorderCards(data: ReorderCardsRequest): Promise<{ success: boolean }> {
-  const res = await axiosForBackend.post('/api/nav/cards/reorder', data, { headers: authHeaders() });
+  const res = await axiosForBackend.post(navPath('cards/reorder'), data, { headers: authHeaders() });
   return res.data;
 }
 

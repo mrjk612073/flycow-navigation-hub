@@ -32,6 +32,7 @@ import {
   createCard,
   updateCard,
 } from '@client/src/api/nav';
+import { ensureCardWidget } from '@client/src/api/widget';
 import type { NavCard, NavGroup } from '@shared/api.interface';
 
 const cardSchema = z.object({
@@ -106,9 +107,25 @@ export default function CardEditor({
         groupId: values.groupId,
       }),
     retry: false,
-    onSuccess: () => {
+    onSuccess: async (created: NavCard) => {
       queryClient.invalidateQueries({ queryKey: ['navData'] });
-      toast.success('卡片已添加');
+      let placed = false;
+      try {
+        await ensureCardWidget({
+          id: created.id,
+          name: created.name,
+          url: created.url,
+          icon: created.icon,
+          iconType: created.iconType,
+        });
+        placed = true;
+        queryClient.invalidateQueries({ queryKey: ['widgetLayout'] });
+      } catch (error) {
+        logger.error('首页占位创建失败', error);
+      }
+      toast.success(
+        placed ? '卡片已添加，已放到首页布局' : '卡片已添加，但首页位置创建失败，请重试',
+      );
       onOpenChange(false);
       form.reset();
     },

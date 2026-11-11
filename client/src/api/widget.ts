@@ -253,8 +253,12 @@ export async function getUserWidgetLayout(): Promise<WidgetLayout> {
         return { widgets: buildDefaultWidgets(), gridCols: 6 };
       }
     }
-    notifyFallback('用户 Widget 布局加载失败');
-    return { widgets: buildDefaultWidgets(), gridCols: 6 };
+    notifyFallback('用户 Widget 布局加载失败，已回退公共布局');
+    try {
+      return await fetchPublicLayout();
+    } catch {
+      return { widgets: buildDefaultWidgets(), gridCols: 6 };
+    }
   }
 }
 
@@ -288,4 +292,85 @@ export async function resetLayout(template?: string): Promise<WidgetLayout> {
     { headers: authHeaders() },
   );
   return res.data;
+}
+
+// ============ 卡片与首页布局联动 ============
+
+interface CardLike {
+  id: string;
+  name: string;
+  url: string;
+  icon?: string | null;
+  iconType?: string | null;
+}
+
+/** 给卡片在首页布局补一个 1×1 占位；布局里已有该卡片位则跳过 */
+export async function ensureCardWidget(card: CardLike): Promise<void> {
+  const layout = await getWidgetLayout();
+  const cols = layout.gridCols || 6;
+  const widgets = layout.widgets ?? [];
+  const occupied = new Set<string>();
+  let maxRow = 0;
+
+  for (const w of widgets) {
+    const sw = Math.max(1, Math.round(w.sizeW ?? 1));
+    const sh = Math.max(1, Math.round(w.sizeH ?? 1));
+    for (let r = w.gridRow; r < w.gridRow + sh; r += 1) {
+      for (let c = w.gridCol; c < w.gridCol + sw; c += 1) {
+        occupied.add(`${r}:${c}`);
+      }
+    }
+    maxRow = Math.max(maxRow, w.gridRow + sh);
+    const cfg = w.config as Record<string, unknown> | undefined;
+    if (w.widgetType === 'nav_card' && cfg && (cfg.cardId as string | undefined) === card.id) return;
+  }
+
+  let slot: { col: number; row: number } | null = null;
+  for (let r = 0; r <= maxRow && !slot; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      if (!occupied.has(`${r}:${c}`)) {
+        slot = { col: c, row: r };
+        break;
+      }
+    }
+  }
+  if (!slot) slot = { col: 0, row: maxRow };
+
+  await createWidget({
+    widgetType: 'nav_card',
+    title: card.name,
+    config: {
+      cardId: card.id,
+      name: card.name,
+      url: card.url,
+      icon: card.icon ?? '',
+      iconType: card.iconType ?? 'emoji',
+    },
+    gridCol: slot.col,
+    gridRow: slot.row,
+    sizeW: 1,
+    sizeH: 1,
+  });
+}
+
+/** 删除卡片时，把首页布局里引用它的卡片位一并移除 */
+export async function removeCardWidgets(cardId: string): Promise<void> {
+  let widgets: Widget[] = [];
+  try {
+    const layout = await getWidgetLayout();
+    widgets = layout.widgets ?? [];
+  } catch {
+    return;
+  }
+  const targets = widgets.filter((w) => {
+    const cfg = w.config as Record<string, unknown> | undefined;
+    return w.widgetType === 'nav_card' && !!cfg && (cfg.cardId as string | undefined) === cardId;
+  });
+  for (const w of targets) {
+    try {
+      await deleteWidget(w.id);
+    } catch {
+      // 单个取消失败不影响主流程
+    }
+  }
 }

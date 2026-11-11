@@ -13,7 +13,11 @@ import {
 } from '@nestjs/common';
 import { NavService } from './nav.service';
 import { SettingsService } from '../settings/settings.service';
-import { AuthGuard, type AuthRequest } from '../auth/auth.guard';
+import {
+  AuthGuard,
+  OptionalAuthGuard,
+  type AuthRequest,
+} from '../auth/auth.guard';
 import {
   CreateCardDto,
   CreateGroupDto,
@@ -29,11 +33,17 @@ export class NavController {
     private readonly settingsService: SettingsService,
   ) {}
 
-  private ensureEditor(xEditToken: string | undefined): void {
+  /**
+   * 编辑权限：编辑密码换来的 editor 令牌，或管理员登录态。
+   */
+  private ensureEditor(
+    xEditToken: string | undefined,
+    user?: { role?: string } | null,
+  ): void {
     const valid = this.settingsService.validateEditToken(xEditToken);
-    if (!valid) {
-      throw new ForbiddenException('无效的编辑令牌');
-    }
+    if (valid) return;
+    if (user && user.role === 'admin') return;
+    throw new ForbiddenException('无效的编辑令牌');
   }
 
   // ============ 公共读接口 ============
@@ -50,68 +60,82 @@ export class NavController {
 
   // ============ 公共写接口（编辑令牌保护） ============
 
+  @UseGuards(OptionalAuthGuard)
   @Post('groups')
   async createGroup(
+    @Req() req: AuthRequest,
     @Headers('x-edit-token') xEditToken: string | undefined,
     @Body() dto: CreateGroupDto,
   ) {
-    this.ensureEditor(xEditToken);
+    this.ensureEditor(xEditToken, req.user);
     return this.navService.createGroup(dto, 'public');
   }
 
+  @UseGuards(OptionalAuthGuard)
   @Patch('groups/:id')
   async updateGroup(
+    @Req() req: AuthRequest,
     @Headers('x-edit-token') xEditToken: string | undefined,
     @Param('id') id: string,
     @Body() dto: UpdateGroupDto,
   ) {
-    this.ensureEditor(xEditToken);
+    this.ensureEditor(xEditToken, req.user);
     return this.navService.updateGroup(id, dto, 'public');
   }
 
+  @UseGuards(OptionalAuthGuard)
   @Delete('groups/:id')
   async deleteGroup(
+    @Req() req: AuthRequest,
     @Headers('x-edit-token') xEditToken: string | undefined,
     @Param('id') id: string,
   ) {
-    this.ensureEditor(xEditToken);
+    this.ensureEditor(xEditToken, req.user);
     return this.navService.deleteGroup(id, 'public');
   }
 
+  @UseGuards(OptionalAuthGuard)
   @Post('cards')
   async createCard(
+    @Req() req: AuthRequest,
     @Headers('x-edit-token') xEditToken: string | undefined,
     @Body() dto: CreateCardDto,
   ) {
-    this.ensureEditor(xEditToken);
+    this.ensureEditor(xEditToken, req.user);
     return this.navService.createCard(dto, 'public');
   }
 
+  @UseGuards(OptionalAuthGuard)
   @Patch('cards/:id')
   async updateCard(
+    @Req() req: AuthRequest,
     @Headers('x-edit-token') xEditToken: string | undefined,
     @Param('id') id: string,
     @Body() dto: UpdateCardDto,
   ) {
-    this.ensureEditor(xEditToken);
+    this.ensureEditor(xEditToken, req.user);
     return this.navService.updateCard(id, dto, 'public');
   }
 
+  @UseGuards(OptionalAuthGuard)
   @Delete('cards/:id')
   async deleteCard(
+    @Req() req: AuthRequest,
     @Headers('x-edit-token') xEditToken: string | undefined,
     @Param('id') id: string,
   ) {
-    this.ensureEditor(xEditToken);
+    this.ensureEditor(xEditToken, req.user);
     return this.navService.deleteCard(id, 'public');
   }
 
+  @UseGuards(OptionalAuthGuard)
   @Post('cards/reorder')
   async reorderCards(
+    @Req() req: AuthRequest,
     @Headers('x-edit-token') xEditToken: string | undefined,
     @Body() dto: ReorderCardsDto,
   ) {
-    this.ensureEditor(xEditToken);
+    this.ensureEditor(xEditToken, req.user);
     return this.navService.reorderCards(dto, 'public');
   }
 
