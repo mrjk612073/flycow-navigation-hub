@@ -783,7 +783,9 @@ const WidgetGrid = ({
       const cs = cellSize;
       const w = widget.sizeW * cs.w + (widget.sizeW - 1) * gap;
       const h = widget.sizeH * cs.h + (widget.sizeH - 1) * gap;
-      const x = widget.gridCol * (cs.w + gap);
+      // 兜底：历史布局可能超出当前列数（如 12 列网格里的旧 6 列坐标），渲染时贴边收进可视范围
+      const col = Math.min(Math.max(0, widget.gridCol), Math.max(0, cols - widget.sizeW));
+      const x = col * (cs.w + gap);
       const y = widget.gridRow * (cs.h + gap);
       return {
         position: 'absolute',
@@ -792,7 +794,7 @@ const WidgetGrid = ({
         transform: `translate3d(${x}px, ${y}px, 0)`,
       };
     },
-    [cellSize, gap],
+    [cellSize, gap, cols],
   );
 
   const draggedWidget = draggedId ? localWidgets.find((w) => w.id === draggedId) : null;

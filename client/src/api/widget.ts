@@ -214,7 +214,7 @@ export async function getWidgetLayout(): Promise<WidgetLayout> {
     return await fetchPublicLayout();
   } catch (err) {
     notifyFallback('公共 Widget 布局加载失败');
-    return { widgets: buildDefaultWidgets(), gridCols: 6 };
+    return { widgets: buildDefaultWidgets(), gridCols: 12 };
   }
 }
 
@@ -250,14 +250,14 @@ export async function getUserWidgetLayout(): Promise<WidgetLayout> {
       try {
         return await fetchPublicLayout();
       } catch {
-        return { widgets: buildDefaultWidgets(), gridCols: 6 };
+        return { widgets: buildDefaultWidgets(), gridCols: 12 };
       }
     }
     notifyFallback('用户 Widget 布局加载失败，已回退公共布局');
     try {
       return await fetchPublicLayout();
     } catch {
-      return { widgets: buildDefaultWidgets(), gridCols: 6 };
+      return { widgets: buildDefaultWidgets(), gridCols: 12 };
     }
   }
 }

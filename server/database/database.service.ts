@@ -396,8 +396,8 @@ export class DatabaseService {
       // Row 4+: nav_card（每行 12 个小格，每张占 2×2 小格 = 老 1×1）
       let cardIndex = 0;
       for (const card of publicCards) {
-        const row = 4 + Math.floor(cardIndex / GRID_COLS) * 2;
-        const col = (cardIndex % GRID_COLS) * 2;
+        const row = 4 + Math.floor(cardIndex / (GRID_COLS / 2)) * 2;
+        const col = (cardIndex % (GRID_COLS / 2)) * 2;
         widgets.push({
           id: genId('wgt'),
           userId: 'public',

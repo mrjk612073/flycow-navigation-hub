@@ -54,7 +54,7 @@ export class WidgetController {
   async getPublicLayout(
     @Query('gridCols') gridCols?: string,
   ): Promise<WidgetLayout> {
-    const cols = gridCols ? Number(gridCols) : 6;
+    const cols = gridCols ? Number(gridCols) : 12;
     return this.widgetService.getPublicLayout(cols);
   }
 
@@ -135,7 +135,7 @@ export class WidgetController {
     @Req() req: AuthRequest,
     @Query('gridCols') gridCols?: string,
   ): Promise<WidgetLayout> {
-    const cols = gridCols ? Number(gridCols) : 6;
+    const cols = gridCols ? Number(gridCols) : 12;
     return this.widgetService.getUserLayout(req.user.userId, cols);
   }
 

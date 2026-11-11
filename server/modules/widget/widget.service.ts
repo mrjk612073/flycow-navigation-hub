@@ -69,7 +69,7 @@ export class WidgetService {
     >,
   ) {}
 
-  async getPublicLayout(gridCols = 6): Promise<WidgetLayout> {
+  async getPublicLayout(gridCols = 12): Promise<WidgetLayout> {
     const rows = this.db
       .select({
         id: navWidgets.id,
@@ -96,7 +96,7 @@ export class WidgetService {
     };
   }
 
-  async getUserLayout(userId: string, gridCols = 6): Promise<WidgetLayout> {
+  async getUserLayout(userId: string, gridCols = 12): Promise<WidgetLayout> {
     const rows = this.db
       .select({
         id: navWidgets.id,
