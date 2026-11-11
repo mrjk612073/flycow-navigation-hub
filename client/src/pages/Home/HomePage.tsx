@@ -138,11 +138,27 @@ const HomePage = () => {
     refetchWidgetLayout();
   };
 
-  const handleExitEdit = () => {
+  const handleExitEditMode = () => {
     clearEditToken();
     setIsEditMode(false);
-    setSettingsOpen(false);
     logger.info('已退出编辑模式');
+  };
+
+  const handleExitEdit = () => {
+    handleExitEditMode();
+    setSettingsOpen(false);
+  };
+
+  // 首页「编辑」按钮：已有编辑/登录凭据直接回到编辑模式，否则打开设置面板走登录/编辑密码入口
+  const handleEnterEdit = () => {
+    if (getEditToken() || getAuthToken()) {
+      setIsEditMode(true);
+      refetchWidgetLayout();
+      logger.info('编辑模式已开启');
+      return;
+    }
+    setSettingsInitialTab('cards');
+    setSettingsOpen(true);
   };
 
   const handleRefreshWallpaper = useCallback(() => {
@@ -337,7 +353,7 @@ const HomePage = () => {
             />
           </Button>
 
-          {isEditMode && (
+          {isEditMode ? (
             <Button
               variant="outline"
               size="sm"
@@ -345,6 +361,17 @@ const HomePage = () => {
               className="glass-card !h-9 !px-4 text-white/80 hover:text-white border-white/20"
             >
               退出编辑
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleEnterEdit}
+              className="glass-card !w-10 !h-10 text-white/70 hover:text-white"
+              aria-label="编辑"
+              title="进入编辑模式"
+            >
+              <Edit className="w-5 h-5" />
             </Button>
           )}
           <Button
@@ -390,6 +417,8 @@ const HomePage = () => {
         onOpenChange={setSettingsOpen}
         isEditMode={isEditMode}
         onEditSuccess={handleEditSuccess}
+        onEnterEditMode={handleEnterEdit}
+        onExitEditMode={handleExitEditMode}
         initialTab={settingsInitialTab}
       />
     </div>

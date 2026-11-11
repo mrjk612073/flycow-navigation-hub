@@ -5,6 +5,7 @@
 ## 功能
 
 - **小组件网格**：时钟、日期、天气、搜索、导航入口各自独立，在 4×4 面板里拖选尺寸，布局随账号保存
+- **编辑入口**：首页右上角常驻「编辑」按钮（铅笔图标），设置「通用」里另有编辑模式开关，退出编辑后随时能再进
 - **壁纸**：本地上传 + 轮播，或接在线 API（必应每日一图 / 随机风景 / 二次元 / ACG / 自定义）
 - **天气**：内置免费源开箱可用，可换和风、高德、心知；支持精确定位、搜索城市、IP 粗定位
 - **内外网切换**：每张卡片填内网和外网地址，按访问来源自动选，也可手动强制
@@ -17,7 +18,7 @@
 
 ## 快速开始
 
-镜像 `registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.15`，公开仓库，不用登录。装好后访问 `http://NAS_IP:3002`。
+镜像 `registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.16`，公开仓库，不用登录。装好后访问 `http://NAS_IP:3002`。
 
 ### 一条命令
 
@@ -27,7 +28,7 @@ docker run -d --name compass-nav -p 3002:3002 \
   -e JWT_SECRET=7pv8WshY5heC4AatJco3+ujALfgmm5z4A8AK4MU8E1w= \
   -v compass-nav-data:/app/data \
   --restart unless-stopped \
-  registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.15
+  registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.16
 ```
 
 或者写成 compose：
@@ -35,7 +36,7 @@ docker run -d --name compass-nav -p 3002:3002 \
 ```yaml
 services:
   compass-nav:
-    image: registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.15
+    image: registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.16
     container_name: compass-nav
     ports:
       - "3002:3002"
@@ -70,7 +71,7 @@ docker compose up -d --build
 docker build -f deploy/Dockerfile \
   --build-arg NODE_IMAGE=node:22-slim \
   --build-arg NPM_REGISTRY= \
-  -t compass-nav:1.0.15 .
+  -t compass-nav:1.0.16 .
 ```
 
 ## 环境变量

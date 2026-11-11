@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { logger } from '@lark-apaas/client-toolkit/logger';
 import { toast } from 'sonner';
-import { HardDrive, Download, Upload } from 'lucide-react';
+import { HardDrive, Download, Upload, Pencil } from 'lucide-react';
 import { Separator } from '@client/src/components/ui/separator';
 import { Switch } from '@client/src/components/ui/switch';
 import { Button } from '@client/src/components/ui/button';
@@ -34,6 +34,7 @@ import {
   getStorageInfo,
 } from '@client/src/api/settings';
 import type { AppSettings, StorageInfo } from '@shared/api.interface';
+import { cn } from '@/lib/utils';
 
 const passwordSchema = z
   .object({
@@ -50,9 +51,16 @@ type PasswordFormValues = z.infer<typeof passwordSchema>;
 
 export default function GeneralSettings({
   canChangeEditPassword = true,
+  isEditMode = false,
+  onEnterEditMode,
+  onExitEditMode,
 }: {
   /** 编辑密码属于公共设置，只允许管理员修改 */
   canChangeEditPassword?: boolean;
+  /** 当前是否处于编辑模式 */
+  isEditMode?: boolean;
+  onEnterEditMode?: () => void;
+  onExitEditMode?: () => void;
 }) {
   const queryClient = useQueryClient();
   const [localSettings, setLocalSettings] = useState<Partial<AppSettings>>({});
@@ -132,6 +140,52 @@ export default function GeneralSettings({
 
   return (
     <div className="space-y-6">
+      {/* 编辑模式：编辑态随时可从这里开关，避免退出后找不到入口 */}
+      <div className="space-y-3">
+        <h3 className="text-sm font-medium text-foreground flex items-center gap-2">
+          <Pencil className="w-4 h-4" />
+          编辑模式
+        </h3>
+        <div className="glass-card rounded-lg p-4 space-y-3">
+          <div className="flex justify-between items-center">
+            <span className="text-xs text-muted-foreground">当前状态</span>
+            <span
+              className={cn(
+                'text-xs font-medium',
+                isEditMode ? 'text-primary' : 'text-muted-foreground',
+              )}
+            >
+              {isEditMode ? '编辑中' : '浏览模式'}
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            编辑模式下可拖动、缩放卡片并调整布局。退出后首页右上角的「编辑」按钮也能随时重新进入。
+          </p>
+          {isEditMode ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full"
+              onClick={onExitEditMode}
+              disabled={!onExitEditMode}
+            >
+              退出编辑模式
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              className="w-full"
+              onClick={onEnterEditMode}
+              disabled={!onEnterEditMode}
+            >
+              进入编辑模式
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <Separator className="bg-white/10" />
+
       {/* 数据存储 */}
       <div className="space-y-3">
         <h3 className="text-sm font-medium text-foreground flex items-center gap-2">

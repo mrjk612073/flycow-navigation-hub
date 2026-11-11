@@ -32,6 +32,8 @@ interface SettingsPanelProps {
   onOpenChange: (open: boolean) => void;
   isEditMode?: boolean;
   onEditSuccess?: () => void;
+  onEnterEditMode?: () => void;
+  onExitEditMode?: () => void;
   initialTab?: string;
 }
 
@@ -42,6 +44,8 @@ export default function SettingsPanel({
   onOpenChange,
   isEditMode = false,
   onEditSuccess,
+  onEnterEditMode,
+  onExitEditMode,
   initialTab = 'cards',
 }: SettingsPanelProps) {
   const isMobile = useIsMobile();
@@ -319,7 +323,12 @@ export default function SettingsPanel({
                   <WeatherSettings />
                 </TabsContent>
                 <TabsContent value="general" className="mt-0">
-                  <GeneralSettings canChangeEditPassword={isAdmin} />
+                  <GeneralSettings
+                    canChangeEditPassword={isAdmin}
+                    isEditMode={isEditMode}
+                    onEnterEditMode={onEnterEditMode}
+                    onExitEditMode={onExitEditMode}
+                  />
                 </TabsContent>
                 {isLoggedIn && (
                   <TabsContent value="account" className="mt-0">
