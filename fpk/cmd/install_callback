@@ -1,2 +1,40 @@
 #!/bin/bash
+# 安装回调：应用中心安装/升级前会 down --rmi 清掉 compose 引用的本地镜像，
+# 导致 compose 退化成「从 src 现场构建」（3-8 分钟）。这里在 compose 起容器之前
+# 把镜像就地恢复，把安装时间压回十秒级。
+VERSION="1.0.17"
+IMG="registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:${VERSION}"
+KEEP="compass-nav:keep-${VERSION}"
+LOG="${TRIM_TEMP_LOGFILE:-/dev/null}"
+
+log() { echo "[install_callback] $*" >>"$LOG" 2>/dev/null; }
+
+if docker image inspect "$IMG" >/dev/null 2>&1; then
+    log "image present: $IMG"
+    exit 0
+fi
+
+log "image missing: $IMG, trying to restore"
+
+# 1) 优先用预置的镜像归档（最快，几十秒）
+for p in "/vol1/docker/img/compass-nav-${VERSION}.tar.gz" \
+         "/vol1/docker/img/compass-nav-${VERSION}.tar"; do
+    if [ -f "$p" ]; then
+        log "loading from $p"
+        case "$p" in
+            *.gz) gzip -dc "$p" | docker load >>"$LOG" 2>&1 ;;
+            *)    docker load -i "$p" >>"$LOG" 2>&1 ;;
+        esac
+        docker image inspect "$IMG" >/dev/null 2>&1 && { log "restored from archive"; exit 0; }
+    fi
+done
+
+# 2) 退而求其次：用本地保留标签重新打 tag（前提是镜像层还在）
+if docker image inspect "$KEEP" >/dev/null 2>&1; then
+    log "re-tagging from $KEEP"
+    docker tag "$KEEP" "$IMG" && { log "restored from keep tag"; exit 0; }
+fi
+
+# 3) 都不可用就交给 compose 的 build 段现场构建（约 3-8 分钟）
+log "no cached image available, compose will build from source"
 exit 0

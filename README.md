@@ -18,7 +18,7 @@
 
 ## 快速开始
 
-镜像 `registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.16`，公开仓库，不用登录。装好后访问 `http://NAS_IP:3002`。
+镜像 `registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.17`，公开仓库，不用登录。装好后访问 `http://NAS_IP:3002`。
 
 ### 一条命令
 
@@ -28,7 +28,7 @@ docker run -d --name compass-nav -p 3002:3002 \
   -e JWT_SECRET=7pv8WshY5heC4AatJco3+ujALfgmm5z4A8AK4MU8E1w= \
   -v compass-nav-data:/app/data \
   --restart unless-stopped \
-  registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.16
+  registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.17
 ```
 
 或者写成 compose：
@@ -36,7 +36,7 @@ docker run -d --name compass-nav -p 3002:3002 \
 ```yaml
 services:
   compass-nav:
-    image: registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.16
+    image: registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.17
     container_name: compass-nav
     ports:
       - "3002:3002"
@@ -71,7 +71,7 @@ docker compose up -d --build
 docker build -f deploy/Dockerfile \
   --build-arg NODE_IMAGE=node:22-slim \
   --build-arg NPM_REGISTRY= \
-  -t compass-nav:1.0.16 .
+  -t compass-nav:1.0.17 .
 ```
 
 ## 环境变量
