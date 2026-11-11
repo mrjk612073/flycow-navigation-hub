@@ -66,6 +66,55 @@ function resolveCollisions(
   return placed.sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
+// 垂直紧凑：把每个组件尽量往上贴，消除缩放后留下的空档
+function compactWidgets(widgets: Widget[], totalCols: number): Widget[] {
+  const sorted = [...widgets].sort((a, b) => {
+    if (a.gridRow !== b.gridRow) return a.gridRow - b.gridRow;
+    if (a.gridCol !== b.gridCol) return a.gridCol - b.gridCol;
+    return a.sortOrder - b.sortOrder;
+  });
+
+  const placed: Widget[] = [];
+
+  for (const widget of sorted) {
+    const sw = Math.min(widget.sizeW, totalCols);
+    const sh = Math.max(0.5, widget.sizeH);
+    const col = Math.max(0, Math.min(widget.gridCol, totalCols - sw));
+
+    const candidates = new Set<number>([0]);
+    for (const p of placed) {
+      if (p.gridCol < col + sw && col < p.gridCol + p.sizeW) {
+        candidates.add(p.gridRow + p.sizeH);
+      }
+    }
+
+    let row: number | null = null;
+    for (const c of [...candidates].sort((x, y) => x - y)) {
+      const hit = placed.some(
+        (p) =>
+          p.gridCol < col + sw &&
+          col < p.gridCol + p.sizeW &&
+          p.gridRow < c + sh &&
+          c < p.gridRow + p.sizeH,
+      );
+      if (!hit) {
+        row = c;
+        break;
+      }
+    }
+
+    placed.push({
+      ...widget,
+      gridCol: col,
+      gridRow: row ?? 0,
+      sizeW: sw,
+      sizeH: sh,
+    });
+  }
+
+  return placed.sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
 const LONG_PRESS_DELAY = 200;
 const LAYOUT_TRANSITION_MS = 160;
 
@@ -74,7 +123,7 @@ const WidgetGrid = ({
   isEditMode = false,
   onLayoutChange,
   cols: colsProp,
-  gap = 20,
+  gap = 12,
 }: WidgetGridProps) => {
   const isMobile = useIsMobile();
   const gridRef = useRef<HTMLDivElement>(null);
@@ -132,9 +181,30 @@ const WidgetGrid = ({
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const immediateSaveRef = useRef(false);
 
+  const compactedOnceRef = useRef(false);
+
   useEffect(() => {
-    setLocalWidgets(widgets);
-  }, [widgets]);
+    if (!widgets.length) {
+      setLocalWidgets(widgets);
+      return;
+    }
+    if (compactedOnceRef.current) {
+      setLocalWidgets(widgets);
+      return;
+    }
+    compactedOnceRef.current = true;
+    // 首次加载时做一次垂直紧凑，清掉历史遗留的大空档
+    const packed = compactWidgets(widgets, colsRef.current);
+    const changed = packed.some((w) => {
+      const orig = widgets.find((o) => o.id === w.id);
+      return !!orig && (Math.abs(orig.gridRow - w.gridRow) > 0.001 || Math.abs(orig.gridCol - w.gridCol) > 0.001);
+    });
+    setLocalWidgets(packed);
+    if (changed) {
+      immediateSaveRef.current = true;
+      onLayoutChange(packed);
+    }
+  }, [widgets, onLayoutChange]);
 
   const scheduleSave = useCallback((updated: Widget[]) => {
     if (saveTimerRef.current) {
@@ -688,10 +758,13 @@ const WidgetGrid = ({
     (id: string, newSizeW: number, newSizeH: number) => {
       immediateSaveRef.current = true;
       applyLocalChange((prev) =>
-        prev.map((w) => {
-          if (w.id === id) return { ...w, sizeW: newSizeW, sizeH: newSizeH };
-          return w;
-        }),
+        compactWidgets(
+          prev.map((w) => {
+            if (w.id === id) return { ...w, sizeW: newSizeW, sizeH: newSizeH };
+            return w;
+          }),
+          colsRef.current,
+        ),
       );
     },
     [applyLocalChange],
