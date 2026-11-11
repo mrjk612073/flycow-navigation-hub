@@ -148,6 +148,10 @@ export class DatabaseService {
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       )`,
+      `CREATE TABLE IF NOT EXISTS app_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL DEFAULT ''
+      )`,
       `CREATE TABLE IF NOT EXISTS user_settings (
         id TEXT PRIMARY KEY,
         user_id TEXT NOT NULL UNIQUE,
@@ -222,6 +226,24 @@ export class DatabaseService {
     });
     transaction();
     this.logger.log('Database schema ensured');
+
+    // 网格细分迁移：6 列/整格 -> 12 列/半格，老布局坐标与尺寸统一翻倍，视觉位置不变
+    try {
+      const scale = this.sqlite
+        .prepare("SELECT value FROM app_meta WHERE key = 'grid_scale'")
+        .get() as { value?: string } | undefined;
+      if (!scale) {
+        this.sqlite.exec(
+          'UPDATE nav_widgets SET grid_col = grid_col * 2, grid_row = grid_row * 2, size_w = size_w * 2, size_h = size_h * 2',
+        );
+        this.sqlite
+          .prepare("INSERT INTO app_meta (key, value) VALUES ('grid_scale', '2')")
+          .run();
+        this.logger.log('Migrated widget layout to 12-column grid');
+      }
+    } catch (err) {
+      this.logger.warn(`Grid scale migration skipped: ${err}`);
+    }
   }
 
   private seedDefaultData(): void {
@@ -319,27 +341,27 @@ export class DatabaseService {
         .orderBy(navCards.sortOrder, navCards.id)
         .all();
 
-      const GRID_COLS = 6;
+      const GRID_COLS = 12;
       const widgets: Array<typeof navWidgets.$inferInsert> = [];
 
-      // Row 0: 时钟 (2×1, 居中 col=2)
+      // Row 0: 时钟（4×2 小格 = 老 2×1，居中 col=4）
       widgets.push({
         id: genId('wgt'),
         userId: 'public',
         widgetType: 'clock',
         title: null,
         config: JSON.stringify({ format: '24h', showSeconds: true }),
-        gridCol: 2,
+        gridCol: 4,
         gridRow: 0,
-        sizeW: 2,
-        sizeH: 1,
+        sizeW: 4,
+        sizeH: 2,
         sortOrder: 0,
         isPublic: true,
         createdAt: now,
         updatedAt: now,
       });
 
-      // Row 1: 天气 (2×1, col=0) + 搜索框 (4×1, col=2)
+      // Row 2: 天气（4×2 小格，col=0）+ 搜索框（8×2 小格，col=4）
       widgets.push({
         id: genId('wgt'),
         userId: 'public',
@@ -347,9 +369,9 @@ export class DatabaseService {
         title: null,
         config: JSON.stringify({ location: '', unit: 'c' }),
         gridCol: 0,
-        gridRow: 1,
-        sizeW: 2,
-        sizeH: 1,
+        gridRow: 2,
+        sizeW: 4,
+        sizeH: 2,
         sortOrder: 1,
         isPublic: true,
         createdAt: now,
@@ -361,21 +383,21 @@ export class DatabaseService {
         widgetType: 'search',
         title: null,
         config: JSON.stringify({ engine: 'baidu' }),
-        gridCol: 2,
-        gridRow: 1,
-        sizeW: 4,
-        sizeH: 1,
+        gridCol: 4,
+        gridRow: 2,
+        sizeW: 8,
+        sizeH: 2,
         sortOrder: 2,
         isPublic: true,
         createdAt: now,
         updatedAt: now,
       });
 
-      // Row 2+: nav_card widgets（从第 2 行开始，每行 6 个自动排列）
+      // Row 4+: nav_card（每行 12 个小格，每张占 2×2 小格 = 老 1×1）
       let cardIndex = 0;
       for (const card of publicCards) {
-        const row = 2 + Math.floor(cardIndex / GRID_COLS);
-        const col = cardIndex % GRID_COLS;
+        const row = 4 + Math.floor(cardIndex / GRID_COLS) * 2;
+        const col = (cardIndex % GRID_COLS) * 2;
         widgets.push({
           id: genId('wgt'),
           userId: 'public',
@@ -390,8 +412,8 @@ export class DatabaseService {
           }),
           gridCol: col,
           gridRow: row,
-          sizeW: 1,
-          sizeH: 1,
+          sizeW: 2,
+          sizeH: 2,
           sortOrder: 10 + cardIndex,
           isPublic: true,
           createdAt: now,

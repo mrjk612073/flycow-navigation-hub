@@ -30,7 +30,7 @@ export interface WidgetItemProps {
 }
 
 const RESIZE_STEP = 0.05;
-const MIN_SIZE = 0.5;
+const MIN_SIZE = 1;
 const fmt = (v: number) => (Math.abs(v - Math.round(v)) < 0.001 ? String(Math.round(v)) : v.toFixed(2).replace(/0+$/, '').replace(/\.$/, ''));
 
 const WidgetItem = ({
@@ -42,8 +42,8 @@ const WidgetItem = ({
   isMobile = false,
   cellSize = { w: 0, h: 0 },
   gap = 20,
-  maxCols = 6,
-  maxRows = 12,
+  maxCols = 12,
+  maxRows = 24,
 }: WidgetItemProps) => {
   const [sizePickerOpen, setSizePickerOpen] = useState(false);
   const [liveSize, setLiveSize] = useState<{ w: number; h: number } | null>(null);
@@ -220,7 +220,7 @@ const WidgetItem = ({
 
           {liveSize && (
             <div className="absolute bottom-6 right-2 z-30 px-1.5 py-0.5 rounded bg-black/70 text-[11px] font-mono text-white pointer-events-none">
-              {fmt(liveSize.w)} × {fmt(liveSize.h)}
+              {fmt(liveSize.w / 2)} × {fmt(liveSize.h / 2)}
             </div>
           )}
         </>

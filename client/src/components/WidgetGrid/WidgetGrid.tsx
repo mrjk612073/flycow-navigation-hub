@@ -134,15 +134,15 @@ const WidgetGrid = ({
     cellSizeRef.current = cellSize;
   }, [cellSize]);
 
-  const [viewportCols, setViewportCols] = useState(6);
+  const [viewportCols, setViewportCols] = useState(12);
   useEffect(() => {
     const updateCols = () => {
       const w = window.innerWidth;
-      if (w < 480) setViewportCols(2);
-      else if (w < 768) setViewportCols(3);
-      else if (w < 1024) setViewportCols(4);
-      else if (w < 1280) setViewportCols(5);
-      else setViewportCols(6);
+      if (w < 480) setViewportCols(4);
+      else if (w < 768) setViewportCols(6);
+      else if (w < 1024) setViewportCols(8);
+      else if (w < 1280) setViewportCols(10);
+      else setViewportCols(12);
     };
     updateCols();
     window.addEventListener('resize', updateCols);
@@ -848,7 +848,7 @@ const WidgetGrid = ({
               cellSize={cellSize}
               gap={gap}
               maxCols={cols}
-              maxRows={12}
+              maxRows={24}
             />
           </div>
         ))}

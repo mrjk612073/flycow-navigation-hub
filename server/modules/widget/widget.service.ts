@@ -346,8 +346,8 @@ export class WidgetService {
       // 重排到从第 0 行开始
       const GRID_COLS = 6;
       const repositioned = compactRows.map((r, i) => {
-        const row = Math.floor(i / GRID_COLS);
-        const col = i % GRID_COLS;
+        const row = Math.floor(i / GRID_COLS) * 2;
+        const col = (i % GRID_COLS) * 2;
         return { ...r, gridRow: row, gridCol: col, sortOrder: i };
       });
       const newWidgets = repositioned.map((r) => ({
@@ -368,14 +368,14 @@ export class WidgetService {
       }
     } else if (template === 'dense') {
       // dense: 保留全部，但 sizeW 统一为 1（除搜索占满整行），更紧凑
-      const GRID_COLS = 6;
+      const GRID_COLS = 12;
       const repositioned: typeof publicRows = [];
       let col = 0;
       let row = 0;
       for (const w of publicRows) {
-        const wSize = w.widgetType === 'search' ? GRID_COLS : 1;
+        const wSize = w.widgetType === 'search' ? GRID_COLS : 2;
         if (col + wSize > GRID_COLS) {
-          row += 1;
+          row += 2;
           col = 0;
         }
         repositioned.push({
@@ -383,7 +383,7 @@ export class WidgetService {
           gridCol: col,
           gridRow: row,
           sizeW: wSize,
-          sizeH: 1,
+          sizeH: 2,
           sortOrder: repositioned.length,
         });
         col += wSize;

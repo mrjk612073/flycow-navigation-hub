@@ -21,8 +21,8 @@ const SizePicker = ({
   initialW,
   initialH,
   onApply,
-  maxCols = 6,
-  maxRows = 6,
+  maxCols = 12,
+  maxRows = 12,
 }: SizePickerProps) => {
   const [selectedW, setSelectedW] = useState(initialW);
   const [selectedH, setSelectedH] = useState(initialH);
@@ -62,12 +62,12 @@ const SizePicker = ({
       onPointerLeave={handlePointerUp}
       onPointerUp={handlePointerUp}
     >
-      <div className="text-xs text-white/50 font-medium">调整尺寸（拖选格子，或下面的滑杆细调）</div>
+      <div className="text-xs text-white/50 font-medium">调整尺寸（1 格 = 2 小格，可拖选或滑杆细调）</div>
       <div
         className="grid gap-1 p-2 bg-white/5 rounded-lg mx-auto"
-        style={{ gridTemplateColumns: `repeat(${maxCols}, 24px)` }}
+        style={{ gridTemplateColumns: `repeat(${maxCols}, 14px)` }}
       >
-        {Array.from({ length: maxRows }).map((_, row) =>
+        {Array.from({ length: Math.min(maxRows, 12) }).map((_, row) =>
           Array.from({ length: maxCols }).map((_, col) => {
             const w = col + 1;
             const h = row + 1;
@@ -76,7 +76,7 @@ const SizePicker = ({
               <div
                 key={`${col}-${row}`}
                 className={cn(
-                  'w-6 h-6 rounded-sm border border-white/10 cursor-pointer transition-all',
+                  'w-3.5 h-3.5 rounded-sm border border-white/10 cursor-pointer transition-all',
                   isSelected
                     ? 'bg-primary/60 border-primary'
                     : 'bg-white/5 hover:bg-white/15',
@@ -101,12 +101,12 @@ const SizePicker = ({
         </div>
         <input
           type="range"
-          min={0.5}
+          min={1}
           max={maxCols}
           step={STEP}
           value={selectedW}
           className="w-full accent-[hsl(var(--primary))] cursor-pointer"
-          onChange={(e) => setSelectedW(roundStep(clamp(Number(e.target.value), 0.5, maxCols)))}
+          onChange={(e) => setSelectedW(roundStep(clamp(Number(e.target.value), 1, maxCols)))}
           onPointerDown={(e) => e.stopPropagation()}
         />
       </div>
@@ -118,12 +118,12 @@ const SizePicker = ({
         </div>
         <input
           type="range"
-          min={0.5}
+          min={1}
           max={maxRows}
           step={STEP}
           value={selectedH}
           className="w-full accent-[hsl(var(--primary))] cursor-pointer"
-          onChange={(e) => setSelectedH(roundStep(clamp(Number(e.target.value), 0.5, maxRows)))}
+          onChange={(e) => setSelectedH(roundStep(clamp(Number(e.target.value), 1, maxRows)))}
           onPointerDown={(e) => e.stopPropagation()}
         />
       </div>
