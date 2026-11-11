@@ -171,3 +171,17 @@ export async function getAppInfo(): Promise<AppInfo> {
   const res = await axiosForBackend.get('/api/meta/info');
   return res.data;
 }
+
+export interface UpdateCheck {
+  current: string;
+  latest: string | null;
+  hasUpdate: boolean;
+  source: string;
+  error?: string;
+}
+
+/** 检查更新：对比上游仓库 VERSION 与当前版本（只提示，不自动升级） */
+export async function checkUpdate(): Promise<UpdateCheck> {
+  const res = await axiosForBackend.get('/api/meta/update');
+  return res.data;
+}

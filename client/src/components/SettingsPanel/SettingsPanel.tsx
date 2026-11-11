@@ -328,6 +328,7 @@ export default function SettingsPanel({
                     isEditMode={isEditMode}
                     onEnterEditMode={onEnterEditMode}
                     onExitEditMode={onExitEditMode}
+                    currentVersion={appInfo?.version}
                   />
                 </TabsContent>
                 {isLoggedIn && (

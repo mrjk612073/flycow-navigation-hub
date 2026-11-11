@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { logger } from '@lark-apaas/client-toolkit/logger';
 import { toast } from 'sonner';
-import { HardDrive, Download, Upload, Pencil } from 'lucide-react';
+import { HardDrive, Download, Upload, Pencil, Rocket } from 'lucide-react';
 import { Separator } from '@client/src/components/ui/separator';
 import { Switch } from '@client/src/components/ui/switch';
 import { Button } from '@client/src/components/ui/button';
@@ -33,6 +33,7 @@ import {
   importData,
   getStorageInfo,
 } from '@client/src/api/settings';
+import { checkUpdate, type UpdateCheck } from '@client/src/api/auth';
 import type { AppSettings, StorageInfo } from '@shared/api.interface';
 import { cn } from '@/lib/utils';
 
@@ -54,6 +55,7 @@ export default function GeneralSettings({
   isEditMode = false,
   onEnterEditMode,
   onExitEditMode,
+  currentVersion,
 }: {
   /** 编辑密码属于公共设置，只允许管理员修改 */
   canChangeEditPassword?: boolean;
@@ -61,6 +63,8 @@ export default function GeneralSettings({
   isEditMode?: boolean;
   onEnterEditMode?: () => void;
   onExitEditMode?: () => void;
+  /** 当前运行版本，显示在「版本与更新」里 */
+  currentVersion?: string;
 }) {
   const queryClient = useQueryClient();
   const [localSettings, setLocalSettings] = useState<Partial<AppSettings>>({});
@@ -134,6 +138,15 @@ export default function GeneralSettings({
     passwordMutation.mutate(values);
   };
 
+  const updateCheckMutation = useMutation({
+    mutationFn: () => checkUpdate(),
+    retry: false,
+    onError: (error: Error) => {
+      logger.error('检查更新失败', error);
+    },
+  });
+  const updateResult: UpdateCheck | undefined = updateCheckMutation.data;
+
   if (isLoading) {
     return <div className="text-muted-foreground text-sm">加载中...</div>;
   }
@@ -181,6 +194,54 @@ export default function GeneralSettings({
               进入编辑模式
             </Button>
           )}
+        </div>
+      </div>
+
+      <Separator className="bg-white/10" />
+
+      {/* 版本与更新：显示当前版本并提供「检查更新」 */}
+      <div className="space-y-3">
+        <h3 className="text-sm font-medium text-foreground flex items-center gap-2">
+          <Rocket className="w-4 h-4" />
+          版本与更新
+        </h3>
+        <div className="glass-card rounded-lg p-4 space-y-3">
+          <div className="flex justify-between items-center">
+            <span className="text-xs text-muted-foreground">当前版本</span>
+            <span className="text-xs font-mono text-foreground">
+              v{currentVersion ?? '...'}
+            </span>
+          </div>
+          {updateResult && (
+            <p
+              className={cn(
+                'text-xs',
+                updateResult.error
+                  ? 'text-destructive'
+                  : updateResult.hasUpdate
+                    ? 'text-amber-400'
+                    : 'text-emerald-400',
+              )}
+            >
+              {updateResult.error
+                ? `检查失败：${updateResult.error}`
+                : updateResult.hasUpdate
+                  ? `发现新版本 v${updateResult.latest}，当前 v${updateResult.current}。请在飞牛应用中心安装新版 fpk（或更新镜像后重启容器）完成升级。`
+                  : `已是最新版本（上游 v${updateResult.latest ?? updateResult.current}）`}
+            </p>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full"
+            onClick={() => updateCheckMutation.mutate()}
+            disabled={updateCheckMutation.isPending}
+          >
+            {updateCheckMutation.isPending ? '检查中...' : '检查更新'}
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            只做版本对比，不会自动下载或替换文件；升级请在飞牛应用中心安装新版 fpk。
+          </p>
         </div>
       </div>
 

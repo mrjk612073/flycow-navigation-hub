@@ -12,13 +12,14 @@
 - **多用户**：注册登录、独立卡片与布局、管理员角色、访客只读
 - **账号与密码**：账号、密码（PBKDF2 加盐哈希）只存在本机 SQLite；普通用户只能改自己的密码（需校验原密码），管理员可在「用户管理」重置他人密码，公共编辑密码仅管理员可改
 - **版本号**：设置面板顶部常显当前版本，由 `/api/meta/info` 读取（镜像内 `VERSION` 文件或 `APP_VERSION` 环境变量）
+- **版本与更新**：设置「通用」里有「检查更新」，对比上游仓库 `VERSION` 与当前版本，提示「已是最新」或「发现新版本 vX」及升级方式
 - **卸载可控**：fpk 卸载向导会询问是否删除数据，默认保留，选择删除才移除数据卷 `compass-nav-data`
 - **三端适配**：桌面 6 列 / 平板 4 列 / 手机 2 列
 - **容错**：后端异常时页面照常渲染，不白屏
 
 ## 快速开始
 
-镜像 `registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.17`，公开仓库，不用登录。装好后访问 `http://NAS_IP:3002`。
+镜像 `registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.18`，公开仓库，不用登录。装好后访问 `http://NAS_IP:3002`。
 
 ### 一条命令
 
@@ -28,7 +29,7 @@ docker run -d --name compass-nav -p 3002:3002 \
   -e JWT_SECRET=7pv8WshY5heC4AatJco3+ujALfgmm5z4A8AK4MU8E1w= \
   -v compass-nav-data:/app/data \
   --restart unless-stopped \
-  registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.17
+  registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.18
 ```
 
 或者写成 compose：
@@ -36,7 +37,7 @@ docker run -d --name compass-nav -p 3002:3002 \
 ```yaml
 services:
   compass-nav:
-    image: registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.17
+    image: registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.18
     container_name: compass-nav
     ports:
       - "3002:3002"
@@ -71,7 +72,7 @@ docker compose up -d --build
 docker build -f deploy/Dockerfile \
   --build-arg NODE_IMAGE=node:22-slim \
   --build-arg NPM_REGISTRY= \
-  -t compass-nav:1.0.17 .
+  -t compass-nav:1.0.18 .
 ```
 
 ## 环境变量
