@@ -21,8 +21,10 @@ export interface SizePreset {
 export const SIZE_PRESETS: SizePreset[] = [
   { label: '1×1', w: 1, h: 1 },
   { label: '2×1', w: 2, h: 1 },
-  { label: '1×2', w: 1, h: 2 },
   { label: '2×2', w: 2, h: 2 },
-  { label: '3×1', w: 3, h: 1 },
+  { label: '1×2', w: 1, h: 2 },
+  { label: '1×3', w: 1, h: 3 },
+  { label: '2×3', w: 2, h: 3 },
+  { label: '3×2', w: 3, h: 2 },
   { label: '4×1', w: 4, h: 1 },
 ];

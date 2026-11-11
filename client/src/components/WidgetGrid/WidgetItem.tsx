@@ -41,9 +41,10 @@ const WidgetItem = ({
   cellSize = { w: 0, h: 0 },
   gap = 20,
   maxCols = 6,
-  maxRows = 8,
+  maxRows = 12,
 }: WidgetItemProps) => {
   const [sizePickerOpen, setSizePickerOpen] = useState(false);
+  const [liveSize, setLiveSize] = useState<{ w: number; h: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const liveSizeRef = useRef<{ w: number; h: number } | null>(null);
 
@@ -60,7 +61,8 @@ const WidgetItem = ({
 
   const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
-  const handleResizePointerDown = (e: React.PointerEvent) => {
+  /** axis: both=右下角同时调宽高，w=右边只调宽，h=底边只调高 */
+  const handleResizePointerDown = (axis: 'both' | 'w' | 'h') => (e: React.PointerEvent) => {
     e.stopPropagation();
     e.preventDefault();
 
@@ -74,21 +76,25 @@ const WidgetItem = ({
     const cw = cellSize.w + gap;
     const ch = cellSize.h + gap;
     liveSizeRef.current = { w: startW, h: startH };
+    setLiveSize({ w: startW, h: startH });
 
     const applySize = (w: number, h: number) => {
+      holder.style.transition = 'none';
       holder.style.width = `${w * cellSize.w + (w - 1) * gap}px`;
       holder.style.height = `${h * cellSize.h + (h - 1) * gap}px`;
     };
 
     const onMove = (ev: PointerEvent) => {
-      const dw = (ev.clientX - startX) / cw;
-      const dh = (ev.clientY - startY) / ch;
+      const dw = axis === 'h' ? 0 : (ev.clientX - startX) / cw;
+      const dh = axis === 'w' ? 0 : (ev.clientY - startY) / ch;
       const rawW = startW + dw;
       const rawH = startH + dh;
       const w = clamp(Math.round(rawW / RESIZE_STEP) * RESIZE_STEP, 1, maxCols);
       const h = clamp(Math.round(rawH / RESIZE_STEP) * RESIZE_STEP, 1, maxRows);
+      if (w !== liveSizeRef.current?.w || h !== liveSizeRef.current?.h) {
+        setLiveSize({ w, h });
+      }
       liveSizeRef.current = { w, h };
-      holder.style.transition = 'none';
       applySize(w, h);
     };
 
@@ -99,6 +105,7 @@ const WidgetItem = ({
       holder.style.transition = '';
       const size = liveSizeRef.current;
       liveSizeRef.current = null;
+      setLiveSize(null);
       if (size && (size.w !== startW || size.h !== startH)) {
         onResize(size.w, size.h);
       }
@@ -176,13 +183,44 @@ const WidgetItem = ({
             </Button>
           </div>
 
+          {/* 底边：只调高度（上下拉伸） */}
           <div
-            className="absolute bottom-0 right-0 h-3.5 w-3.5 z-20 cursor-se-resize rounded-tl-md bg-primary/70 hover:bg-primary"
+            className="absolute bottom-0 left-1/2 -translate-x-1/2 z-20 cursor-ns-resize flex items-end justify-center group/v"
+            style={{ width: 56, height: 16, touchAction: 'none' }}
+            role="button"
+            aria-label="上下调整高度"
+            onPointerDown={handleResizePointerDown('h')}
+          >
+            <div className="mb-0.5 h-1.5 w-9 rounded-full bg-primary/50 group-hover/v:bg-primary transition-colors" />
+          </div>
+
+          {/* 右边：只调宽度（左右拉伸） */}
+          <div
+            className="absolute right-0 top-1/2 -translate-y-1/2 z-20 cursor-ew-resize flex items-center justify-end group/h"
+            style={{ width: 16, height: 56, touchAction: 'none' }}
+            role="button"
+            aria-label="左右调整宽度"
+            onPointerDown={handleResizePointerDown('w')}
+          >
+            <div className="mr-0.5 w-1.5 h-9 rounded-full bg-primary/50 group-hover/h:bg-primary transition-colors" />
+          </div>
+
+          {/* 右下角：同时调宽高 */}
+          <div
+            className="absolute bottom-0 right-0 h-5 w-5 z-30 cursor-se-resize"
             style={{ touchAction: 'none' }}
             aria-label="拖动调整大小"
             role="button"
-            onPointerDown={handleResizePointerDown}
-          />
+            onPointerDown={handleResizePointerDown('both')}
+          >
+            <div className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-tl-md bg-primary/70 hover:bg-primary" />
+          </div>
+
+          {liveSize && (
+            <div className="absolute bottom-6 right-2 z-30 px-1.5 py-0.5 rounded bg-black/70 text-[11px] font-mono text-white pointer-events-none">
+              {liveSize.w} × {liveSize.h}
+            </div>
+          )}
         </>
       )}
 

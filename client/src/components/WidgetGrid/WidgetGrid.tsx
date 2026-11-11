@@ -775,7 +775,7 @@ const WidgetGrid = ({
               cellSize={cellSize}
               gap={gap}
               maxCols={cols}
-              maxRows={8}
+              maxRows={12}
             />
           </div>
         ))}

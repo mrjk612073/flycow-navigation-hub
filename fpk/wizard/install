@@ -8,7 +8,7 @@
       },
       {
         "type": "tips",
-        "helpText": "安装时优先用本机已有的 <strong>compass-nav</strong> 镜像；若镜像被系统清理，会先用应用自带的恢复逻辑从本机镜像归档 <strong>/vol1/docker/img/compass-nav-1.0.18.tar.gz</strong> 或保留标签 <strong>compass-nav:keep-1.0.18</strong> 秒级还原；两者都没有才会现场构建（下载 Node 基础镜像与依赖，约 3-8 分钟）。"
+        "helpText": "安装时优先用本机已有的 <strong>compass-nav</strong> 镜像；若镜像被系统清理，会先用应用自带的恢复逻辑从本机镜像归档 <strong>/vol1/docker/img/compass-nav-1.0.19.tar.gz</strong> 或保留标签 <strong>compass-nav:keep-1.0.19</strong> 秒级还原；两者都没有才会现场构建（下载 Node 基础镜像与依赖，约 3-8 分钟）。"
       },
       {
         "type": "tips",
