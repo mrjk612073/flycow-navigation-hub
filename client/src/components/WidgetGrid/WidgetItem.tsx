@@ -57,6 +57,9 @@ const WidgetItem = ({
 
   const isGroupTitle = widget.widgetType === 'group_title';
 
+  const contentSize = mapSizeToWidgetSize(widget.sizeW, widget.sizeH);
+  const padClass = contentSize === 'xs' ? 'p-1.5' : contentSize === 'sm' ? 'p-2.5' : 'p-4';
+
   const stopDrag = (e: React.PointerEvent | React.MouseEvent) => {
     e.stopPropagation();
   };
@@ -133,11 +136,12 @@ const WidgetItem = ({
     >
       <div
         className={cn(
-          'w-full h-full p-4',
+          'w-full h-full',
+          padClass,
           isEditMode && !isGroupTitle && '[&_*]:pointer-events-none',
         )}
       >
-        <WidgetContent widget={widget} size={mapSizeToWidgetSize(widget.sizeW, widget.sizeH)} />
+        <WidgetContent widget={widget} size={contentSize} />
       </div>
 
       {isEditMode && !isGroupTitle && (

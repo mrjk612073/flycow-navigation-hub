@@ -98,11 +98,12 @@ const ClockWidget = ({ size }: { size: WidgetSize }) => {
     return `${year}年${month}月${day}日 ${weekday}`;
   };
 
-  const showDate = size !== 'sm';
+  const showDate = size !== 'sm' && size !== 'xs';
   const showWeather = size === 'lg' || size === 'xl';
 
   // 字体大小按尺寸调整
   const timeFontSize = {
+    xs: '1.05rem',
     sm: '1.5rem',
     md: 'clamp(2rem, 5vw, 3.5rem)',
     lg: 'clamp(2.5rem, 8vw, 4.5rem)',
@@ -124,7 +125,7 @@ const ClockWidget = ({ size }: { size: WidgetSize }) => {
       {showDate && (
         <div className={cn(
           'text-white/70',
-          size === 'md' ? 'text-xs mt-1' : 'text-sm md:text-base mt-2',
+          size === 'xs' ? 'text-[10px] mt-0.5' : size === 'md' ? 'text-xs mt-1' : 'text-sm md:text-base mt-2',
         )}>
           {formatDate(now)}
         </div>
@@ -287,6 +288,18 @@ const WeatherWidget = ({ size }: { size: WidgetSize }) => {
     return <div className="flex items-center justify-center h-full text-white/40 text-xs">天气获取失败</div>;
   }
 
+  // xs: 极小半格，只放小图标 + 温度
+  if (size === 'xs') {
+    return (
+      <div className="flex flex-col items-center justify-center h-full gap-0.5">
+        <WeatherIcon name={weather.icon} className="w-5 h-5 text-primary" />
+        <span className="font-mono tnum text-white/90 text-xs">
+          {Math.round(weather.temperature)}°
+        </span>
+      </div>
+    );
+  }
+
   // sm: 只显示温度+图标
   if (size === 'sm') {
     return (
@@ -429,6 +442,15 @@ const SearchWidget = ({ size }: { size: WidgetSize }) => {
     window.open(url, '_blank', 'noopener noreferrer');
   };
 
+  // xs: 极小半格，只留图标
+  if (size === 'xs') {
+    return (
+      <div className="flex flex-col items-center justify-center h-full">
+        <Search className="w-5 h-5 text-primary" />
+      </div>
+    );
+  }
+
   // sm: 只有图标+文字
   if (size === 'sm') {
     return (
@@ -500,10 +522,10 @@ const NavCardWidget = ({ widget, size }: { widget: Widget; size: WidgetSize }) =
 
   const hasDualUrl = !!(card.intranetUrl && card.extranetUrl);
 
-  const renderIcon = (iconSize: 'sm' | 'md' | 'lg' = 'md') => {
-    const sizeMap = { sm: 'w-6 h-6', md: 'w-8 h-8', lg: 'w-12 h-12' };
+  const renderIcon = (iconSize: 'xs' | 'sm' | 'md' | 'lg' = 'md') => {
+    const sizeMap = { xs: 'w-5 h-5', sm: 'w-6 h-6', md: 'w-8 h-8', lg: 'w-12 h-12' };
     const sizeClass = sizeMap[iconSize];
-    const fontSize = iconSize === 'sm' ? '20px' : iconSize === 'md' ? '32px' : '48px';
+    const fontSize = iconSize === 'xs' ? '18px' : iconSize === 'sm' ? '20px' : iconSize === 'md' ? '32px' : '48px';
 
     if (card.iconType === 'image' && card.icon) {
       return <Image src={card.icon} alt={card.name || ''} className={`${sizeClass} rounded-md object-cover`} />;
@@ -526,6 +548,25 @@ const NavCardWidget = ({ widget, size }: { widget: Widget; size: WidgetSize }) =
     );
   };
 
+  // xs: 极小半格，图标 + 单行短名
+  if (size === 'xs') {
+    return (
+      <UniversalLink
+        to={activeUrl || '#'}
+        target={activeUrl ? '_blank' : undefined}
+        rel={activeUrl ? 'noopener noreferrer' : undefined}
+        className="flex flex-col items-center justify-center gap-1 w-full h-full no-underline group"
+        aria-label={card.name}
+        title={hasDualUrl ? `${env === 'intranet' ? '内网' : '外网'}：${activeUrl}` : undefined}
+      >
+        <div className="flex items-center justify-center">{renderIcon('xs')}</div>
+        <span className="text-white text-[10px] text-center leading-tight px-0.5 line-clamp-1">
+          {card.name}
+        </span>
+      </UniversalLink>
+    );
+  }
+
   // sm: 图标 + 名称
   if (size === 'sm') {
     return (
@@ -542,8 +583,8 @@ const NavCardWidget = ({ widget, size }: { widget: Widget; size: WidgetSize }) =
             {env === 'intranet' ? '内' : '外'}
           </span>
         )}
-        <div className="flex items-center justify-center">{renderIcon('md')}</div>
-        <span className="text-white text-xs text-center leading-tight px-1 line-clamp-2">
+        <div className="flex items-center justify-center">{renderIcon('sm')}</div>
+        <span className="text-white text-[11px] text-center leading-tight px-1 line-clamp-2">
           {card.name}
         </span>
       </UniversalLink>
@@ -639,12 +680,12 @@ const DateWidget = ({ size }: { size: WidgetSize }) => {
     const month = (date.getMonth() + 1).toString().padStart(2, '0');
     const day = date.getDate().toString().padStart(2, '0');
     const weekday = WEEKDAYS[date.getDay()];
-    return size === 'sm' ? `${month}/${day}` : `${date.getFullYear()}年${month}月${day}日 ${weekday}`;
+    return size === 'sm' || size === 'xs' ? `${month}/${day}` : `${date.getFullYear()}年${month}月${day}日 ${weekday}`;
   };
 
   return (
     <div className="flex items-center justify-center h-full text-white/70">
-      <span className={size === 'sm' ? 'text-sm' : 'text-base'}>{formatDate(now)}</span>
+      <span className={size === 'xs' ? 'text-xs' : size === 'sm' ? 'text-sm' : 'text-base'}>{formatDate(now)}</span>
     </div>
   );
 };

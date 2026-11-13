@@ -1,7 +1,7 @@
 #!/bin/bash
 # 升级回调：与 install_callback 同样的目的——升级前镜像会被清掉，
 # 这里先把镜像恢复出来，避免升级时又现场构建。
-VERSION="1.0.23"
+VERSION="1.0.24"
 IMG="registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:${VERSION}"
 KEEP="compass-nav:keep-${VERSION}"
 LOG="${TRIM_TEMP_LOGFILE:-/dev/null}"

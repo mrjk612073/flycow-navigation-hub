@@ -292,60 +292,16 @@ const WidgetGrid = ({
   );
 
   const recalcPreviewLayout = useCallback(
-    (overCol: number, overRow: number) => {
+    (_overCol: number, _overRow: number) => {
       const ds = dragStateRef.current;
       if (!ds.id) return;
 
+      // 拖动过程中其他组件保持原位，不做避让重排（避免边拖边把别人挤开）；
+      // 真正的紧凑填充在释放落位后由 compactWidgets 统一完成。
       const base = localWidgetsRef.current;
-      const others = base.filter((w) => w.id !== ds.id);
-      const sortedOthers = [...others].sort((a, b) => a.sortOrder - b.sortOrder);
-
-      const pw = Math.min(ds.sizeW, colsRef.current);
-      const ph = Math.max(0.5, ds.sizeH);
-
-      const placed: Widget[] = [];
-
-      const overlapsPlace = (col: number, row: number, w: number, h: number): boolean => {
-        for (let i = 0; i < placed.length; i++) {
-          const p = placed[i];
-          if (
-            col < p.gridCol + p.sizeW &&
-            col + w > p.gridCol &&
-            row < p.gridRow + p.sizeH &&
-            row + h > p.gridRow
-          ) return true;
-        }
-        if (
-          col < overCol + pw &&
-          col + w > overCol &&
-          row < overRow + ph &&
-          row + h > overRow
-        ) return true;
-        return false;
-      };
-
-      const findSlot = (w: number, h: number): { col: number; row: number } => {
-        const maxRow = placed.length > 0
-          ? Math.max(...placed.map((p) => p.gridRow + p.sizeH)) + overRow + ph + h
-          : overRow + ph + h;
-        for (let row = 0; row < maxRow; row++) {
-          for (let col = 0; col <= colsRef.current - w; col++) {
-            if (!overlapsPlace(col, row, w, h)) {
-              return { col, row };
-            }
-          }
-        }
-        return { col: 0, row: maxRow };
-      };
-
-      for (const widget of sortedOthers) {
-        const w = Math.min(widget.sizeW, colsRef.current);
-        const h = Math.max(0.5, widget.sizeH);
-        const { col, row } = findSlot(w, h);
-        placed.push({ ...widget, gridCol: col, gridRow: row, sizeW: w, sizeH: h });
-      }
-
-      previewPackedRef.current = placed;
+      previewPackedRef.current = base
+        .filter((w) => w.id !== ds.id)
+        .map((w) => ({ ...w }));
     },
     [],
   );
@@ -356,20 +312,7 @@ const WidgetGrid = ({
     const preview = previewPackedRef.current;
     if (preview.length === 0 || !ds.id) return;
 
-    for (let i = 0; i < preview.length; i++) {
-      const w = preview[i];
-      if (w.id === ds.id) continue;
-      const el = widgetElsRef.current.get(w.id);
-      if (!el) continue;
-      const newX = w.gridCol * (cs.w + gap);
-      const newY = w.gridRow * (cs.h + gap);
-      el.style.transition = '';
-      el.style.transform = `translate3d(${newX}px, ${newY}px, 0)`;
-      const newWidth = `${w.sizeW * cs.w + (w.sizeW - 1) * gap}px`;
-      const newHeight = `${w.sizeH * cs.h + (w.sizeH - 1) * gap}px`;
-      el.style.width = newWidth;
-      el.style.height = newHeight;
-    }
+    // 拖动过程中其他组件位置保持不动（不避让、不挤开），这里只刷新占位框。
 
     if (placeholderRef.current && ds.overCol >= 0 && ds.overRow >= 0) {
       const w = ds.sizeW * cs.w + (ds.sizeW - 1) * gap;
@@ -579,13 +522,17 @@ const WidgetGrid = ({
           return;
         }
 
-        const othersFinal = previewPackedRef.current;
+        const othersFinal = base
+          .filter((w) => w.id !== droppedId)
+          .map((w) => ({ ...w }));
         const allFinal: Widget[] = [
           { ...draggedWidget, gridCol: dropCol, gridRow: dropRow, sizeW: dropSizeW, sizeH: dropSizeH },
           ...othersFinal,
         ];
 
-        const byPosition = [...allFinal].sort((a, b) => {
+        // 落位后再统一垂直紧凑：拖动过程中没动别人，这里把留下的空档由后面组件自动补齐
+        const packedFinal = compactWidgets(allFinal, colsRef.current);
+        const byPosition = [...packedFinal].sort((a, b) => {
           if (a.gridRow !== b.gridRow) return a.gridRow - b.gridRow;
           if (a.gridCol !== b.gridCol) return a.gridCol - b.gridCol;
           return a.sortOrder - b.sortOrder;

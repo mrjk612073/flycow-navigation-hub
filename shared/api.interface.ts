@@ -328,7 +328,7 @@ export interface ResetLayoutRequest {
   template?: 'default' | 'compact' | 'dense';
 }
 
-export type WidgetSize = 'sm' | 'md' | 'lg' | 'xl';
+export type WidgetSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 // ============ Geo / Location ============
 export interface IpLocationResult {
