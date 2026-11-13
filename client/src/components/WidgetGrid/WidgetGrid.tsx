@@ -275,13 +275,15 @@ const WidgetGrid = ({
 
   const gridHeight = totalRows * cellSize.h + (totalRows - 1) * gap;
 
+  // 落点按卡片左上角（指针位置 - 抓取偏移）取格，否则宽卡片抓在中间时，
+  // 指针要拖出网格外侧才能把卡片左边贴到边缘
   const getCellFromPoint = useCallback(
-    (clientX: number, clientY: number): { col: number; row: number } | null => {
+    (clientX: number, clientY: number, offsetX = 0, offsetY = 0): { col: number; row: number } | null => {
       if (!gridRef.current || cellSizeRef.current.w <= 0) return null;
       const cs = cellSizeRef.current;
       const rect = gridRef.current.getBoundingClientRect();
-      const x = clientX - rect.left;
-      const y = clientY - rect.top;
+      const x = clientX - offsetX - rect.left;
+      const y = clientY - offsetY - rect.top;
       const col = Math.floor(x / (cs.w + gap));
       const row = Math.floor(y / (cs.h + gap));
       return { col: Math.max(0, Math.min(colsRef.current - 1, col)), row: Math.max(0, row) };
@@ -450,7 +452,7 @@ const WidgetGrid = ({
           draggedEl.style.opacity = '0.2';
         }
 
-        const pos = getCellFromPoint(e.clientX, e.clientY);
+        const pos = getCellFromPoint(e.clientX, e.clientY, offsetX, offsetY);
         if (pos) {
           ds.overCol = Math.max(0, Math.floor(Math.min(pos.col, colsRef.current - widget.sizeW)));
           ds.overRow = pos.row;
@@ -507,7 +509,7 @@ const WidgetGrid = ({
       ds.clientX = e.clientX;
       ds.clientY = e.clientY;
 
-      const pos = getCellFromPoint(e.clientX, e.clientY);
+      const pos = getCellFromPoint(e.clientX, e.clientY, ds.offsetX, ds.offsetY);
       if (pos) {
         const newOverCol = Math.max(0, Math.floor(Math.min(pos.col, colsRef.current - ds.sizeW)));
         const newOverRow = pos.row;

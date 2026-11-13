@@ -2,7 +2,7 @@
 # 安装回调：应用中心安装/升级前会 down --rmi 清掉 compose 引用的本地镜像，
 # 导致 compose 退化成「从 src 现场构建」（3-8 分钟）。这里在 compose 起容器之前
 # 把镜像就地恢复，把安装时间压回十秒级。
-VERSION="1.0.22"
+VERSION="1.0.23"
 IMG="registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:${VERSION}"
 KEEP="compass-nav:keep-${VERSION}"
 LOG="${TRIM_TEMP_LOGFILE:-/dev/null}"
