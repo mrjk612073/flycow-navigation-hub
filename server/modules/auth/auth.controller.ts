@@ -13,6 +13,7 @@ import { AuthService } from './auth.service';
 import { AuthGuard, OptionalAuthGuard, AdminGuard, type AuthRequest } from './auth.guard';
 import {
   ChangeOwnPasswordDto,
+  CreateUserDto,
   LoginDto,
   RegisterDto,
   UpdateUserDto,
@@ -63,6 +64,18 @@ export class AuthController {
       dto.newPassword,
     );
     return { success: true };
+  }
+
+  @UseGuards(AuthGuard, AdminGuard)
+  @Post('users')
+  async createUser(@Body() dto: CreateUserDto): Promise<{ user: NavUser }> {
+    const user = await this.authService.adminCreateUser(
+      dto.username,
+      dto.password,
+      dto.displayName,
+      dto.role,
+    );
+    return { user };
   }
 
   @UseGuards(AuthGuard, AdminGuard)

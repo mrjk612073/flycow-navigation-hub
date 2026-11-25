@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
@@ -183,6 +184,53 @@ export class AuthService {
     const user = this.toNavUser(created);
     const token = signUserToken(user.id, user.username, user.role);
     return { user, token };
+  }
+
+  /**
+   * 管理员在「用户管理」里新建账号：固定按给定角色创建（默认普通用户），
+   * 不参与「首个用户自动成为管理员」的自助注册逻辑，也不返回登录令牌。
+   */
+  async adminCreateUser(
+    username: string,
+    password: string,
+    displayName?: string,
+    role: 'admin' | 'user' = 'user',
+  ): Promise<NavUser> {
+    const name = (username ?? '').trim();
+    if (!name) {
+      throw new BadRequestException('用户名不能为空');
+    }
+    if (!password || password.length < 4) {
+      throw new BadRequestException('密码至少 4 位');
+    }
+
+    const existing = await this.db
+      .select({ id: navUsers.id })
+      .from(navUsers)
+      .where(eq(navUsers.username, name))
+      .limit(1);
+
+    if (existing.length > 0) {
+      throw new ConflictException('用户名已存在');
+    }
+
+    const passwordHash = hashPassword(password);
+    const id = `u_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+
+    const [created] = await this.db
+      .insert(navUsers)
+      .values({
+        id,
+        username: name,
+        passwordHash,
+        displayName: displayName?.trim() || name,
+        role,
+        isActive: true,
+      })
+      .returning();
+
+    this.logger.log(`管理员创建用户 ${name}（角色 ${role}）`);
+    return this.toNavUser(created);
   }
 
   async login(username: string, password: string): Promise<AuthResponse> {

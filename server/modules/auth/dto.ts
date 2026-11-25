@@ -67,3 +67,24 @@ export class UpdateUserDto {
   @MinLength(4)
   password?: string;
 }
+
+/** 管理员在「用户管理」里新建账号 */
+export class CreateUserDto {
+  @IsString()
+  @Length(3, 50)
+  username!: string;
+
+  @IsString()
+  @Length(4, 100)
+  password!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  displayName?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['admin', 'user'])
+  role?: 'admin' | 'user';
+}
