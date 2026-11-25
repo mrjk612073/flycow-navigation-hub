@@ -56,14 +56,6 @@ const HomePage = () => {
   const isTouchDevice =
     typeof window !== 'undefined' && 'ontouchstart' in window;
 
-  useEffect(() => {
-    const editToken = getEditToken();
-    const authToken = getAuthToken();
-    if (editToken || authToken) {
-      setIsEditMode(true);
-    }
-  }, []);
-
   // 监听设置面板打开事件（从天气组件等跳转）
   useEffect(() => {
     const handleOpenSettings = (e: Event) => {
