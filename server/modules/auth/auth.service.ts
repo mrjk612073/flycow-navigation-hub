@@ -17,7 +17,8 @@ import type {
   NavUser,
 } from '@shared/api.interface';
 
-const JWT_SECRET = 'compass-nav-user-secret-key-2024';
+// 密钥优先取环境变量（compose 已提供 JWT_SECRET），避免所有部署共用固定密钥。
+const JWT_SECRET = process.env.JWT_SECRET || 'compass-nav-user-secret-key-2024';
 const TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
 const PBKDF2_ITERATIONS = 10000;
 const PBKDF2_KEYLEN = 64;

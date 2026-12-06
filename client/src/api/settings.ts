@@ -142,7 +142,9 @@ function notifyFallback(message: string): void {
 
 export async function getPublicSettings(): Promise<PublicSettingsResponse> {
   try {
-    const res = await axiosForBackend.get('/api/settings/public');
+    const res = await axiosForBackend.get('/api/settings/public', {
+      headers: authHeaders(),
+    });
     return res.data;
   } catch (err) {
     notifyFallback('设置加载失败，已使用默认配置');

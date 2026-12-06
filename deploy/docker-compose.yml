@@ -1,5 +1,7 @@
 services:
   compass-nav:
+    # 1.0.28：随包携带预构建产物，构建只做 COPY（十几秒），不再现场编译
+    image: "registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.28"
     build:
       context: ..
       dockerfile: deploy/Dockerfile
@@ -8,19 +10,18 @@ services:
     ports:
       - "3002:3002"
     environment:
-      - PORT=3002
-      - SERVER_PORT=3002
-      - SERVER_HOST=0.0.0.0
-      - DATA_DIR=/app/data
-      - APP_VERSION=1.0.26
-      - NODE_ENV=production
-    image: registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.26
-      # 如需自定义 JWT 密钥，取消下行注释并改为随机字符串（至少32位）
-      # - JWT_SECRET=change-me-to-a-very-long-random-secret-key
+      TZ: "Asia/Shanghai"
+      PORT: "3002"
+      SERVER_PORT: "3002"
+      SERVER_HOST: "0.0.0.0"
+      DATA_DIR: "/app/data"
+      APP_VERSION: "1.0.28"
+      NODE_ENV: "production"
+      NODE_OPTIONS: "--max-old-space-size=4096"
+      # 升级后需重新登录；建议改成至少 32 位随机字符串
+      JWT_SECRET: "please-change-this-to-a-long-random-string"
     volumes:
-      # 数据持久化：数据库文件存在项目根 data/ 目录下
-      # 从 deploy/ 目录启动 compose 时，../data 对应项目根的 data/
-      - ../data:/app/data
+      - "../data:/app/data"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:3002/"]
       interval: 30s

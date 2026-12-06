@@ -117,6 +117,8 @@ export default function CardEditor({
           url: created.url,
           icon: created.icon,
           iconType: created.iconType,
+          intranetUrl: created.intranetUrl,
+          extranetUrl: created.extranetUrl,
         });
         placed = true;
         queryClient.invalidateQueries({ queryKey: ['widgetLayout'] });

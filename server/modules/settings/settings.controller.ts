@@ -15,7 +15,7 @@ import {
   SettingsService,
 } from './settings.service';
 import { verifyUserToken } from '../auth/auth.service';
-import { AuthGuard, type AuthRequest } from '../auth/auth.guard';
+import { AuthGuard, OptionalAuthGuard, type AuthRequest } from '../auth/auth.guard';
 import {
   ChangePasswordDto,
   ImportDataDto,
@@ -38,9 +38,11 @@ export class SettingsController {
     private readonly databaseService: DatabaseService,
   ) {}
 
+  @UseGuards(OptionalAuthGuard)
   @Get('public')
-  async getPublicSettings(): Promise<PublicSettingsResponse> {
-    return this.settingsService.getPublicSettings();
+  async getPublicSettings(@Req() req: AuthRequest): Promise<PublicSettingsResponse> {
+    // 已登录用户返回自己的设置，避免首页内外网开关仍按公共设置判断。
+    return this.settingsService.getPublicSettings(req.user?.userId);
   }
 
   @Post('verify-password')

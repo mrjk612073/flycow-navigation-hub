@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { and, eq, count } from 'drizzle-orm';
-import { navWidgets } from '@server/database/sqlite-schema';
+import { navCards, navWidgets } from '@server/database/sqlite-schema';
 import { SQLITE_DATABASE } from '@server/database/database.service';
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import type {
@@ -332,44 +332,111 @@ export class WidgetService {
       .orderBy(navWidgets.gridRow, navWidgets.gridCol, navWidgets.sortOrder)
       .all();
 
-    // 删除用户的所有 widget
-    this.db
-      .delete(navWidgets)
+    // 重置只应该重置「位置/尺寸」，不能把用户后来添加的网页卡片一起删掉。
+    // 先记录当前布局，按 cardId 找出模板里不存在的自定义卡片，稍后补回去。
+    const currentRows = this.db
+      .select({
+        widgetType: navWidgets.widgetType,
+        title: navWidgets.title,
+        config: navWidgets.config,
+      })
+      .from(navWidgets)
       .where(eq(navWidgets.userId, userId))
-      .run();
+      .all();
+
+    const readCardId = (config: string): string | undefined => {
+      try {
+        const parsed = JSON.parse(config) as { cardId?: unknown };
+        return typeof parsed?.cardId === 'string' ? parsed.cardId : undefined;
+      } catch {
+        return undefined;
+      }
+    };
+
+    const templateCardIds = new Set(
+      publicRows
+        .map((r) => readCardId(r.config))
+        .filter((id): id is string => !!id),
+    );
+    const preservedCards = currentRows.filter((r) => {
+      if (r.widgetType !== 'nav_card') return false;
+      const cardId = readCardId(r.config);
+      return !cardId || !templateCardIds.has(cardId);
+    });
+
+    type NewWidget = {
+      id: string;
+      userId: string;
+      widgetType: string;
+      title: string | null;
+      config: string;
+      gridCol: number;
+      gridRow: number;
+      sizeW: number;
+      sizeH: number;
+      sortOrder: number;
+      isPublic: boolean;
+    };
+    const newWidgets: NewWidget[] = [];
+    const toNewWidget = (r: {
+      widgetType: string;
+      title: string | null;
+      config: string;
+      gridCol: number;
+      gridRow: number;
+      sizeW: number;
+      sizeH: number;
+      sortOrder: number;
+    }): NewWidget => ({
+      id: genId(),
+      userId,
+      widgetType: r.widgetType,
+      title: r.title,
+      config: r.config,
+      gridCol: r.gridCol,
+      gridRow: r.gridRow,
+      sizeW: r.sizeW,
+      sizeH: r.sizeH,
+      sortOrder: r.sortOrder,
+      isPublic: userId === 'public',
+    });
 
     if (template === 'compact') {
       // compact: 更紧凑的布局，去除时钟、天气大组件，只保留搜索 + nav_card
       const compactRows = publicRows.filter(
         (r) => r.widgetType === 'search' || r.widgetType === 'nav_card',
       );
-      // 重排到从第 0 行开始
-      const GRID_COLS = 6;
-      const repositioned = compactRows.map((r, i) => {
-        const row = Math.floor(i / GRID_COLS) * 2;
-        const col = (i % GRID_COLS) * 2;
-        return { ...r, gridRow: row, gridCol: col, sortOrder: i };
-      });
-      const newWidgets = repositioned.map((r) => ({
-        id: genId(),
-        userId,
-        widgetType: r.widgetType,
-        title: r.title,
-        config: r.config,
-        gridCol: r.gridCol,
-        gridRow: r.gridRow,
-        sizeW: r.sizeW,
-        sizeH: r.sizeH,
-        sortOrder: r.sortOrder,
-        isPublic: userId === 'public',
-      }));
-      if (newWidgets.length > 0) {
-        this.db.insert(navWidgets).values(newWidgets).run();
-      }
-    } else if (template === 'dense') {
-      // dense: 保留全部，但 sizeW 统一为 1（除搜索占满整行），更紧凑
+      // 搜索占满整行，其余卡片每行 6 个；避免搜索和第一张卡片重叠
       const GRID_COLS = 12;
-      const repositioned: typeof publicRows = [];
+      const CARDS_PER_ROW = 6;
+      let row = 0;
+      let col = 0;
+      compactRows.forEach((r) => {
+        const isSearch = r.widgetType === 'search';
+        const width = isSearch ? GRID_COLS : 2;
+        if (col + width > GRID_COLS) {
+          row += 2;
+          col = 0;
+        }
+        newWidgets.push(
+          toNewWidget({
+            ...r,
+            gridCol: col,
+            gridRow: row,
+            sizeW: width,
+            sizeH: 2,
+            sortOrder: newWidgets.length,
+          }),
+        );
+        col += width;
+        if (isSearch) {
+          row += 2;
+          col = 0;
+        }
+      });
+    } else if (template === 'dense') {
+      // dense: 保留全部，但 sizeW 统一为 2（搜索占满整行），更紧凑
+      const GRID_COLS = 12;
       let col = 0;
       let row = 0;
       for (const w of publicRows) {
@@ -378,51 +445,91 @@ export class WidgetService {
           row += 2;
           col = 0;
         }
-        repositioned.push({
-          ...w,
-          gridCol: col,
-          gridRow: row,
-          sizeW: wSize,
-          sizeH: 2,
-          sortOrder: repositioned.length,
-        });
+        newWidgets.push(
+          toNewWidget({
+            ...w,
+            gridCol: col,
+            gridRow: row,
+            sizeW: wSize,
+            sizeH: 2,
+            sortOrder: newWidgets.length,
+          }),
+        );
         col += wSize;
-      }
-      const newWidgets = repositioned.map((r) => ({
-        id: genId(),
-        userId,
-        widgetType: r.widgetType,
-        title: r.title,
-        config: r.config,
-        gridCol: r.gridCol,
-        gridRow: r.gridRow,
-        sizeW: r.sizeW,
-        sizeH: r.sizeH,
-        sortOrder: r.sortOrder,
-        isPublic: userId === 'public',
-      }));
-      if (newWidgets.length > 0) {
-        this.db.insert(navWidgets).values(newWidgets).run();
       }
     } else {
       // default: 直接复制 public 布局
-      const newWidgets = publicRows.map((r) => ({
+      publicRows.forEach((r) => newWidgets.push(toNewWidget(r)));
+    }
+
+    // 模板之外的卡片统一收集：包括用户自己加的，以及旧版本重置时错删、但卡片记录还在的
+    const extraCards: Array<{ title: string | null; config: string }> =
+      preservedCards.map((r) => ({ title: r.title, config: r.config }));
+
+    const coveredCardIds = new Set(
+      [...newWidgets, ...preservedCards]
+        .map((w) => readCardId(w.config))
+        .filter((id): id is string => !!id),
+    );
+    const userCards = this.db
+      .select({
+        id: navCards.id,
+        name: navCards.name,
+        url: navCards.url,
+        icon: navCards.icon,
+        iconType: navCards.iconType,
+      })
+      .from(navCards)
+      .where(eq(navCards.userId, userId))
+      .orderBy(navCards.sortOrder, navCards.id)
+      .all();
+    for (const card of userCards) {
+      if (coveredCardIds.has(card.id)) continue;
+      coveredCardIds.add(card.id);
+      extraCards.push({
+        title: card.name,
+        config: JSON.stringify({
+          cardId: card.id,
+          name: card.name,
+          url: card.url,
+          icon: card.icon ?? '',
+          iconType: card.iconType ?? 'emoji',
+        }),
+      });
+    }
+
+    // 追加到模板末尾，不再因重置而丢失
+    const lastRow = newWidgets.reduce(
+      (max, w) => Math.max(max, w.gridRow + w.sizeH),
+      0,
+    );
+    const baseRow = Math.ceil(lastRow / 2) * 2;
+    const baseSortOrder =
+      newWidgets.reduce((max, w) => Math.max(max, w.sortOrder), -1) + 1;
+    const CARDS_PER_ROW = 6; // 12 小格 / 每张卡 2 格
+    extraCards.forEach((card, i) => {
+      newWidgets.push({
         id: genId(),
         userId,
-        widgetType: r.widgetType,
-        title: r.title,
-        config: r.config,
-        gridCol: r.gridCol,
-        gridRow: r.gridRow,
-        sizeW: r.sizeW,
-        sizeH: r.sizeH,
-        sortOrder: r.sortOrder,
+        widgetType: 'nav_card',
+        title: card.title,
+        config: card.config,
+        gridCol: (i % CARDS_PER_ROW) * 2,
+        gridRow: baseRow + Math.floor(i / CARDS_PER_ROW) * 2,
+        sizeW: 2,
+        sizeH: 2,
+        sortOrder: baseSortOrder + i,
         isPublic: userId === 'public',
-      }));
+      });
+    });
+
+    // 删除和重建放在同一事务里，避免中途失败导致空白页
+    this.db.transaction((tx) => {
+      tx.delete(navWidgets).where(eq(navWidgets.userId, userId)).run();
       if (newWidgets.length > 0) {
-        this.db.insert(navWidgets).values(newWidgets).run();
+        tx.insert(navWidgets).values(newWidgets).run();
       }
-    }
+    });
 
     return this.getUserLayout(userId);
   }

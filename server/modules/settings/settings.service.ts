@@ -27,7 +27,8 @@ import {
   userSettings,
 } from '@server/database/sqlite-schema';
 
-const JWT_SECRET = 'compass-nav-secret-key-2024';
+// 编辑令牌密钥同样走环境变量；与用户登录令牌使用不同前缀，互不通用。
+const JWT_SECRET = `${process.env.JWT_SECRET || 'compass-nav-secret-key-2024'}-editor`;
 const TOKEN_TTL_SECONDS = 24 * 60 * 60;
 const PBKDF2_ITERATIONS = 10000;
 const PBKDF2_KEYLEN = 64;
@@ -947,6 +948,8 @@ export class SettingsService {
                 iconType: cv.iconType,
                 groupId: cv.groupId,
                 sortOrder: cv.sortOrder,
+                intranetUrl: cv.intranetUrl,
+                extranetUrl: cv.extranetUrl,
               },
             })
             .run();

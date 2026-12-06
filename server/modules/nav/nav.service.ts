@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
-import { eq, asc, or, and } from 'drizzle-orm';
-import { navCards, navGroups } from '@server/database/sqlite-schema';
+import { eq, asc, or, and, sql } from 'drizzle-orm';
+import { navCards, navGroups, navWidgets } from '@server/database/sqlite-schema';
 import { SQLITE_DATABASE } from '@server/database/database.service';
 import type {
   NavCard,
@@ -83,13 +83,21 @@ export class NavService {
   }
 
   async deleteGroup(id: string, userId: string): Promise<NavGroup> {
-    const [deleted] = this.db
-      .delete(navGroups)
-      .where(and(eq(navGroups.id, id), eq(navGroups.userId, userId)))
-      .returning()
-      .all();
-
-    if (!deleted) throw new NotFoundException('分组不存在');
+    // 删除分组时把组内卡片改为未分组，否则卡片还带着已不存在的 groupId，
+    // 前端会按分组归类而把这些卡片全部隐藏。
+    const deleted = this.db.transaction((tx) => {
+      const [row] = tx
+        .delete(navGroups)
+        .where(and(eq(navGroups.id, id), eq(navGroups.userId, userId)))
+        .returning()
+        .all();
+      if (!row) throw new NotFoundException('分组不存在');
+      tx.update(navCards)
+        .set({ groupId: null })
+        .where(and(eq(navCards.groupId, id), eq(navCards.userId, userId)))
+        .run();
+      return row;
+    });
     return this.toNavGroup(deleted);
   }
 
@@ -187,17 +195,47 @@ export class NavService {
       .all();
 
     if (!updated) throw new NotFoundException('卡片不存在');
+
+    // 首页 widget 里存的是卡片快照，编辑卡片后必须同步，
+    // 否则首页仍显示旧名称/旧图标/旧地址（内外网地址尤其容易漏）。
+    this.db
+      .update(navWidgets)
+      .set({
+        title: updated.name,
+        config: this.toWidgetConfig(updated),
+      })
+      .where(
+        and(
+          eq(navWidgets.userId, userId),
+          eq(navWidgets.widgetType, 'nav_card'),
+          sql`json_extract(${navWidgets.config}, '$.cardId') = ${id}`,
+        ),
+      )
+      .run();
+
     return this.toNavCard(updated);
   }
 
   async deleteCard(id: string, userId: string): Promise<NavCard> {
-    const [deleted] = this.db
-      .delete(navCards)
-      .where(and(eq(navCards.id, id), eq(navCards.userId, userId)))
-      .returning()
-      .all();
-
-    if (!deleted) throw new NotFoundException('卡片不存在');
+    // 卡片记录和首页占位一起删，避免前端清理失败时留下点不开的空白卡。
+    const deleted = this.db.transaction((tx) => {
+      const [row] = tx
+        .delete(navCards)
+        .where(and(eq(navCards.id, id), eq(navCards.userId, userId)))
+        .returning()
+        .all();
+      if (!row) throw new NotFoundException('卡片不存在');
+      tx.delete(navWidgets)
+        .where(
+          and(
+            eq(navWidgets.userId, userId),
+            eq(navWidgets.widgetType, 'nav_card'),
+            sql`json_extract(${navWidgets.config}, '$.cardId') = ${id}`,
+          ),
+        )
+        .run();
+      return row;
+    });
     return this.toNavCard(deleted);
   }
 
@@ -237,6 +275,18 @@ export class NavService {
       name: row.name,
       sortOrder: row.sortOrder,
     };
+  }
+
+  private toWidgetConfig(row: typeof navCards.$inferSelect): string {
+    return JSON.stringify({
+      cardId: row.id,
+      name: row.name,
+      url: row.url,
+      icon: row.icon ?? '',
+      iconType: row.iconType ?? 'emoji',
+      intranetUrl: row.intranetUrl ?? '',
+      extranetUrl: row.extranetUrl ?? '',
+    });
   }
 
   private toNavCard(row: typeof navCards.$inferSelect): NavCard {

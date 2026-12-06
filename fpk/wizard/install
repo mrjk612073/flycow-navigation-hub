@@ -8,7 +8,7 @@
       },
       {
         "type": "tips",
-        "helpText": "安装时优先用本机已有的 <strong>compass-nav</strong> 镜像；若镜像被系统清理，会先用应用自带的恢复逻辑从本机镜像归档 <strong>/vol1/docker/img/compass-nav-1.0.26.tar.gz</strong> 或保留标签 <strong>compass-nav:keep-1.0.26</strong> 秒级还原；两者都没有才会现场构建（下载 Node 基础镜像与依赖，约 3-8 分钟）。"
+        "helpText": "此版本修复了「重置布局会删除后添加网页卡片」「删分组导致卡片消失」「编辑卡片首页不同步」等问题。安装包已自带编译好的前后端产物与生产依赖，安装时只复制文件，不再下载依赖和现场编译，通常十几秒完成；若本机已有旧版镜像，会直接复用并覆盖为新版。"
       },
       {
         "type": "tips",

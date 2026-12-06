@@ -47,8 +47,8 @@ const NavCardComponent = ({ card, delay = 0 }: NavCardProps) => {
 
     if (card.iconType === 'favicon' && activeUrl) {
       try {
-        const url = new URL(activeUrl);
-        const faviconUrl = `https://www.google.com/s2/favicons?domain=${url.hostname}&sz=64`;
+        // 直接取站点自己的 favicon，避免依赖国内不可达的第三方服务
+        const faviconUrl = new URL('/favicon.ico', activeUrl).toString();
         return (
           <Image
             src={faviconUrl}

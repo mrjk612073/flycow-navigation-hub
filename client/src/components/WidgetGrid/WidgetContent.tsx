@@ -533,8 +533,8 @@ const NavCardWidget = ({ widget, size }: { widget: Widget; size: WidgetSize }) =
 
     if (card.iconType === 'favicon' && activeUrl) {
       try {
-        const url = new URL(activeUrl);
-        const faviconUrl = `https://www.google.com/s2/favicons?domain=${url.hostname}&sz=64`;
+        // 直接取站点自己的 favicon，避免依赖国内不可达的第三方服务
+        const faviconUrl = new URL('/favicon.ico', activeUrl).toString();
         return <Image src={faviconUrl} alt={card.name || ''} className={`${sizeClass} rounded-md object-cover`} />;
       } catch (e) {
         logger.warn('解析 favicon URL 失败', e);

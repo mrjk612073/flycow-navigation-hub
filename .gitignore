@@ -86,6 +86,9 @@ pnpm-lock.yaml
 # fpk 打包时由 build 脚本从仓库同步进去的源码副本，不入库
 /fpk/app/docker/src/
 
+# 预构建运行时（由 scripts/prepare-runtime.sh 生成，体积较大）
+/deploy/runtime/
+
 # 应用构建平台的元数据
 .spark/
 .spark_project

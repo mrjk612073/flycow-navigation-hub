@@ -19,9 +19,13 @@
 
 ## 快速开始
 
-镜像 `registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.26`，公开仓库，不用登录。装好后访问 `http://NAS_IP:3002`。
+当前版本 **1.0.28**。修复了重置布局丢卡片、删分组导致卡片消失、编辑卡片首页不同步、导入备份不更新内外网地址等问题；安装包携带预构建产物，安装从 3–8 分钟缩短到十几秒。装好后访问 `http://NAS_IP:3002`。
+
+> 从 1.0.27 及更早版本升级后，JWT 密钥改为读取 `JWT_SECRET` 环境变量，需要重新登录一次。
 
 ### 一条命令
+
+远程仓库里的 `1.0.26` 镜像是旧版（没有 1.0.28 修复），建议用下面的 fpk 或本地构建。若只想快速体验旧版：
 
 ```bash
 docker run -d --name compass-nav -p 3002:3002 \
@@ -32,47 +36,26 @@ docker run -d --name compass-nav -p 3002:3002 \
   registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.26
 ```
 
-或者写成 compose：
-
-```yaml
-services:
-  compass-nav:
-    image: registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.26
-    container_name: compass-nav
-    ports:
-      - "3002:3002"
-    environment:
-      TZ: "Asia/Shanghai"
-      JWT_SECRET: "7pv8WshY5heC4AatJco3+ujALfgmm5z4A8AK4MU8E1w="
-    volumes:
-      - compass-nav-data:/app/data
-    restart: unless-stopped
-
-volumes:
-  compass-nav-data:
-    name: compass-nav-data
-```
-
 ### 飞牛 fnOS fpk
 
-安装包在[发行版](https://gitee.com/murong-junkun/flycow-navigation-hub/releases)里，下载 `导航页-x.y.z.fpk`，走 应用中心 → 手动安装 → 从电脑上传。安装时自动拉取镜像，不用现场构建。
+安装包在 `releases/导航页-1.0.28-加速安装.fpk`，也可从[发行版](https://gitee.com/murong-junkun/flycow-navigation-hub/releases)下载。走 应用中心 → 手动安装 → 从电脑上传；会复用本机已有镜像并覆盖为新版，没有镜像时只复制随包预构建产物，不再现场 npm ci / 编译。数据卷 `compass-nav-data` 默认保留。
 
 ### 从源码构建
 
-把 `deploy/` 下的 `Dockerfile`、`docker-compose.yml`、`.dockerignore` 放到源码根目录，然后：
+1.0.28 起镜像构建改为「先生成预构建运行时，再复制到镜像」：
 
 ```bash
+bash scripts/prepare-runtime.sh   # 生成 deploy/runtime/（dist + 生产依赖）
 mkdir -p data
-docker compose up -d --build
+docker compose -f deploy/docker-compose.yml up -d --build
 ```
 
-默认用国内 npm 源和 `docker.m.daocloud.io/library/node:22-slim`，要换直接覆盖构建参数：
+完整源码构建（不依赖预构建目录）仍可用 `deploy/Dockerfile.source`。需要换基础镜像：
 
 ```bash
-docker build -f deploy/Dockerfile \
+docker build -f deploy/Dockerfile.source \
   --build-arg NODE_IMAGE=node:22-slim \
-  --build-arg NPM_REGISTRY= \
-  -t compass-nav:1.0.26 .
+  -t compass-nav:1.0.28 .
 ```
 
 ## 环境变量

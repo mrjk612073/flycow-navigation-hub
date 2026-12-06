@@ -1,40 +1,62 @@
 #!/bin/bash
-# 安装回调：应用中心安装/升级前会 down --rmi 清掉 compose 引用的本地镜像，
-# 导致 compose 退化成「从 src 现场构建」（3-8 分钟）。这里在 compose 起容器之前
-# 把镜像就地恢复，把安装时间压回十秒级。
-VERSION="1.0.26"
+# 安装/升级前准备镜像：
+#   1) 已有 1.0.28 保留标签 -> 直接打回正式标签（秒级）
+#   2) NAS 上有旧版 compass-nav 镜像或归档 -> 只覆盖预构建产物（秒级）
+#   3) 都没有 -> 交给 compose 用随包预构建产物构建（只剩拉取基础镜像 + COPY，约十几秒）
+VERSION="1.0.28"
 IMG="registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:${VERSION}"
 KEEP="compass-nav:keep-${VERSION}"
+OLD_KEEP="compass-nav:keep-1.0.26"
+OLD_IMG="registry.cn-hangzhou.aliyuncs.com/mrjk/compass-nav:1.0.26"
+APPDIR="${TRIM_APPDEST%/}"
+DOCKER_DIR="${APPDIR}/docker"
 LOG="${TRIM_TEMP_LOGFILE:-/dev/null}"
 
 log() { echo "[install_callback] $*" >>"$LOG" 2>/dev/null; }
 
-if docker image inspect "$IMG" >/dev/null 2>&1; then
-    log "image present: $IMG"
-    exit 0
+command -v docker >/dev/null 2>&1 || { log "docker not found, compose will build"; exit 0; }
+
+if docker image inspect "$KEEP" >/dev/null 2>&1; then
+    docker tag "$KEEP" "$IMG" >>"$LOG" 2>&1 && { log "restored from keep tag"; exit 0; }
 fi
 
-log "image missing: $IMG, trying to restore"
-
-# 1) 优先用预置的镜像归档（最快，几十秒）
-for p in "/vol1/docker/img/compass-nav-${VERSION}.tar.gz" \
-         "/vol1/docker/img/compass-nav-${VERSION}.tar"; do
-    if [ -f "$p" ]; then
-        log "loading from $p"
-        case "$p" in
-            *.gz) gzip -dc "$p" | docker load >>"$LOG" 2>&1 ;;
-            *)    docker load -i "$p" >>"$LOG" 2>&1 ;;
-        esac
-        docker image inspect "$IMG" >/dev/null 2>&1 && { log "restored from archive"; exit 0; }
-    fi
+BASE=""
+for c in "$IMG" "$OLD_KEEP" "$OLD_IMG"; do
+    if docker image inspect "$c" >/dev/null 2>&1; then BASE="$c"; break; fi
 done
 
-# 2) 退而求其次：用本地保留标签重新打 tag（前提是镜像层还在）
-if docker image inspect "$KEEP" >/dev/null 2>&1; then
-    log "re-tagging from $KEEP"
-    docker tag "$KEEP" "$IMG" && { log "restored from keep tag"; exit 0; }
+if [ -z "$BASE" ]; then
+    for p in "/vol1/docker/img/compass-nav-1.0.26.tar.gz" \
+             "/vol1/docker/img/compass-nav-1.0.26.tar"; do
+        if [ -f "$p" ]; then
+            log "loading cached image from $p"
+            case "$p" in
+                *.gz) gzip -dc "$p" | docker load >>"$LOG" 2>&1 ;;
+                *)    docker load -i "$p" >>"$LOG" 2>&1 ;;
+            esac
+            for c in "$OLD_IMG" "$OLD_KEEP"; do
+                if docker image inspect "$c" >/dev/null 2>&1; then BASE="$c"; break; fi
+            done
+            [ -n "$BASE" ] && break
+        fi
+    done
 fi
 
-# 3) 都不可用就交给 compose 的 build 段现场构建（约 3-8 分钟）
-log "no cached image available, compose will build from source"
+if [ -z "$BASE" ]; then
+    BASE=$(docker images --format '{{.Repository}}:{{.Tag}}' 2>/dev/null \
+        | grep -E '(^|/)compass-nav:' | head -n 1)
+fi
+
+if [ -n "$BASE" ] && [ -f "$DOCKER_DIR/patch/Dockerfile" ]; then
+    log "building patched image from $BASE"
+    if docker build --build-arg "BASE=$BASE" \
+        -f "$DOCKER_DIR/patch/Dockerfile" -t "$IMG" "$DOCKER_DIR" >>"$LOG" 2>&1; then
+        docker tag "$IMG" "$KEEP" >>"$LOG" 2>&1
+        log "patched image ready"
+        exit 0
+    fi
+    log "patch build failed, compose will fallback to prebuilt runtime build"
+fi
+
+log "no cached image, compose will build from prebuilt runtime"
 exit 0

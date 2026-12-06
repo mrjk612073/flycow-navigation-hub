@@ -302,6 +302,8 @@ interface CardLike {
   url: string;
   icon?: string | null;
   iconType?: string | null;
+  intranetUrl?: string | null;
+  extranetUrl?: string | null;
 }
 
 /** 给卡片在首页布局补一个 1×1 占位；布局里已有该卡片位则跳过 */
@@ -345,6 +347,8 @@ export async function ensureCardWidget(card: CardLike): Promise<void> {
       url: card.url,
       icon: card.icon ?? '',
       iconType: card.iconType ?? 'emoji',
+      intranetUrl: card.intranetUrl ?? '',
+      extranetUrl: card.extranetUrl ?? '',
     },
     gridCol: slot.col,
     gridRow: slot.row,
