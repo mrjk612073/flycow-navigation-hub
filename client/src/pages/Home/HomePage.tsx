@@ -7,6 +7,7 @@ import { SettingsPanel } from '@client/src/components/SettingsPanel';
 import { WidgetGrid, LayoutToolbar } from '@client/src/components/WidgetGrid';
 import { getWidgetLayout, batchUpdateLayout, resetLayout } from '@client/src/api/widget';
 import { getEditToken, clearEditToken, getPublicSettings, getAuthToken } from '@client/src/api/settings';
+import { ensureFreshAuthToken } from '@client/src/api/auth';
 import type { Widget } from '@shared/api.interface';
 import { useNetworkEnv, type NetworkEnv } from '@client/src/hooks/useNetworkEnv';
 import { Button } from '@client/src/components/ui/button';
@@ -70,6 +71,19 @@ const HomePage = () => {
       window.removeEventListener('settings:open', handleOpenSettings);
     };
   }, []);
+
+  // 打开页面时静默续期登录态（一天最多一次），避免用几天就被要求重新登录
+  useEffect(() => {
+    let cancelled = false;
+    ensureFreshAuthToken().then((refreshed) => {
+      if (!cancelled && refreshed) {
+        queryClient.invalidateQueries({ queryKey: ['widgetLayout'] });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [queryClient]);
 
   const pendingSaveRef = useRef<Widget[] | null>(null);
   const isSavingRef = useRef(false);

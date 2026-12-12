@@ -19,7 +19,17 @@ import type {
 
 // 密钥优先取环境变量（compose 已提供 JWT_SECRET），避免所有部署共用固定密钥。
 const JWT_SECRET = process.env.JWT_SECRET || 'compass-nav-user-secret-key-2024';
-const TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
+/**
+ * 登录有效期（天）。默认 3650 天（≈10 年），相当于「一直保持登录」，
+ * 只有换浏览器/换电脑/清缓存才需要重新登录。
+ * 需要更短可用环境变量 AUTH_TOKEN_DAYS 覆盖（例如 30）。
+ */
+const TOKEN_TTL_DAYS = (() => {
+  const raw = Number(process.env.AUTH_TOKEN_DAYS);
+  if (Number.isFinite(raw) && raw > 0) return Math.min(raw, 36500);
+  return 3650;
+})();
+const TOKEN_TTL_SECONDS = Math.round(TOKEN_TTL_DAYS * 24 * 60 * 60);
 const PBKDF2_ITERATIONS = 10000;
 const PBKDF2_KEYLEN = 64;
 const PBKDF2_DIGEST = 'sha256';
@@ -259,6 +269,29 @@ export class AuthService {
     const user = this.toNavUser(row);
     const token = signUserToken(user.id, user.username, user.role);
     return { user, token };
+  }
+
+  /**
+   * 滑动续期：用当前有效登录态换发一张新的长期令牌。
+   * 账号被禁用/删除后不再续期。
+   */
+  async refreshToken(claims: {
+    userId: string;
+    username: string;
+    role: string;
+  }): Promise<string> {
+    const rows = await this.db
+      .select()
+      .from(navUsers)
+      .where(eq(navUsers.id, claims.userId))
+      .limit(1);
+
+    if (rows.length === 0 || !rows[0].isActive) {
+      throw new UnauthorizedException('登录已失效');
+    }
+
+    const user = this.toNavUser(rows[0]);
+    return signUserToken(user.id, user.username, user.role);
   }
 
   async findById(userId: string): Promise<NavUser> {

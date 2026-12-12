@@ -102,6 +102,58 @@ export async function getMe(): Promise<{ user: NavUserExt | null }> {
   }
 }
 
+const TOKEN_REFRESH_STAMP_KEY = 'compass_auth_refresh_at';
+const TOKEN_REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000; // 一天最多续一次
+
+/** 用当前登录态换一张新令牌（滑动续期） */
+export async function refreshAuthToken(): Promise<boolean> {
+  const token = getAuthToken();
+  if (!token) return false;
+  try {
+    const res = await axiosForBackend.post(
+      '/api/auth/refresh',
+      {},
+      { headers: { 'x-app-auth': `Bearer ${token}` } },
+    );
+    const next = res.data?.token;
+    if (typeof next === 'string' && next.length > 0) {
+      setAuthToken(next);
+      localStorage.setItem(TOKEN_REFRESH_STAMP_KEY, String(Date.now()));
+      return true;
+    }
+  } catch {
+    // 网络异常或旧版服务端没有该接口：保留原令牌，不打扰用户
+  }
+  return false;
+}
+
+/**
+ * 打开页面时调用：只要还带着有效登录态，就静默把有效期往后推，
+ * 做到「一直不用重新登录」。一天最多续一次，失败不影响使用。
+ */
+export async function ensureFreshAuthToken(): Promise<boolean> {
+  const token = getAuthToken();
+  if (!token) return false;
+
+  let exp = 0;
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return false;
+    const payload = JSON.parse(
+      atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')),
+    ) as { exp?: number };
+    exp = payload.exp ?? 0;
+  } catch {
+    return false;
+  }
+  if (!exp || exp < Math.floor(Date.now() / 1000)) return false;
+
+  const last = Number(localStorage.getItem(TOKEN_REFRESH_STAMP_KEY) || 0);
+  if (Date.now() - last < TOKEN_REFRESH_INTERVAL_MS) return false;
+
+  return refreshAuthToken();
+}
+
 export async function getUsers(): Promise<{ users: NavUserExt[] }> {
   const res = await axiosForBackend.get('/api/auth/users', {
     headers: { 'x-app-auth': `Bearer ${getAuthToken()}` },

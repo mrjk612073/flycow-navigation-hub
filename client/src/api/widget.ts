@@ -206,10 +206,40 @@ function fetchPublicLayout(): Promise<WidgetLayout> {
   return axiosForBackend.get('/api/widgets/public').then((r) => r.data);
 }
 
+// 本机缓存最近一次成功加载的个人布局：登录态万一失效，先按上次的样子渲染，
+// 不让页面突然变回默认布局（看起来像"我的设置没了"）。
+const LAYOUT_CACHE_KEY = 'compass_layout_cache_v1';
+
+function readLayoutCache(): WidgetLayout | null {
+  try {
+    const raw = localStorage.getItem(LAYOUT_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as WidgetLayout;
+    if (!parsed || !Array.isArray(parsed.widgets) || parsed.widgets.length === 0) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeLayoutCache(layout: WidgetLayout): void {
+  try {
+    if (layout && Array.isArray(layout.widgets) && layout.widgets.length > 0) {
+      localStorage.setItem(LAYOUT_CACHE_KEY, JSON.stringify(layout));
+    }
+  } catch {
+    // 缓存写失败不影响主流程
+  }
+}
+
 export async function getWidgetLayout(): Promise<WidgetLayout> {
   if (isUserLoggedIn()) {
     return getUserWidgetLayout();
   }
+  const cached = readLayoutCache();
+  if (cached) return cached;
   try {
     return await fetchPublicLayout();
   } catch (err) {
@@ -241,11 +271,14 @@ async function fetchUserJson<T>(path: string, options: RequestInit = {}): Promis
 export async function getUserWidgetLayout(): Promise<WidgetLayout> {
   try {
     const data = await fetchUserJson<WidgetLayout>('/api/widgets/user');
+    writeLayoutCache(data);
     return data;
   } catch (err: unknown) {
     const status = (err as { response?: { status: number } })?.response?.status;
+    const cached = readLayoutCache();
     if (status === 401) {
       clearAuthToken();
+      if (cached) return cached;
       notifyFallback('登录已过期，已切换到公共布局');
       try {
         return await fetchPublicLayout();
@@ -253,12 +286,22 @@ export async function getUserWidgetLayout(): Promise<WidgetLayout> {
         return { widgets: buildDefaultWidgets(), gridCols: 12 };
       }
     }
+    if (cached) return cached;
     notifyFallback('用户 Widget 布局加载失败，已回退公共布局');
     try {
       return await fetchPublicLayout();
     } catch {
       return { widgets: buildDefaultWidgets(), gridCols: 12 };
     }
+  }
+}
+
+/** 清掉本机布局缓存（换账号时用） */
+export function clearLayoutCache(): void {
+  try {
+    localStorage.removeItem(LAYOUT_CACHE_KEY);
+  } catch {
+    // ignore
   }
 }
 

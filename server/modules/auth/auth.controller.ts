@@ -51,6 +51,13 @@ export class AuthController {
     return { user };
   }
 
+  /** 滑动续期：带有效登录态调用，换发一张新的长期令牌 */
+  @UseGuards(AuthGuard)
+  @Post('refresh')
+  async refresh(@Req() req: AuthRequest): Promise<{ token: string }> {
+    return { token: await this.authService.refreshToken(req.user) };
+  }
+
   /** 普通用户自助修改自己的密码（需登录 + 校验当前密码） */
   @UseGuards(AuthGuard)
   @Patch('password')
